@@ -5,7 +5,7 @@ import auth from '../api/auth.js';
 import m02 from '../api/m02.js';
 import directionOverview, {readDirection} from '../api/direction-overview.js';
 import operationsReport, {readOperationsReport,summarizeOperations} from '../api/operations-report.js';
-import unitPreparation from '../api/unit-preparation.js';
+import unitPreparation, {probePreparationUpdate} from '../api/unit-preparation.js';
 import casePayments, {probePaymentReceipt} from '../api/case-payments.js';
 import financingCase, {probeFinancingFollowup} from '../api/financing-case.js';
 import caseDocuments, {probeDocumentStorage} from '../api/case-documents.js';
@@ -34,7 +34,7 @@ app.all('/api/gestion-financiamiento', financingCase);
 app.get('/modulo-07.html', (_req,res)=>res.set('Cache-Control','no-store').set('Referrer-Policy','no-referrer').sendFile(fileURLToPath(new URL('../public/gestion-financiamiento-soac.html',import.meta.url))));
 app.all('/api/pagos-cobranza', casePayments);
 app.get('/modulo-08.html', (_req,res)=>res.set('Cache-Control','no-store').set('Referrer-Policy','no-referrer').sendFile(fileURLToPath(new URL('../public/pagos-cobranza-soac.html',import.meta.url))));
-app.get('/api/preparacion', unitPreparation);
+app.all('/api/preparacion', unitPreparation);
 app.get('/modulo-09.html', (_req,res)=>res.set('Cache-Control','no-store').set('Referrer-Policy','no-referrer').sendFile(fileURLToPath(new URL('../public/preparacion-soac.html',import.meta.url))));
 app.all('/api/reportes', operationsReport);
 app.get('/portal-soac.html', (_req,res)=>res.set('Cache-Control','no-store').sendFile(fileURLToPath(new URL('../public/portal-soac.html',import.meta.url))));
@@ -209,4 +209,9 @@ if(process.env.RENDER==='true'){
 if(process.env.RENDER==='true'){
   void probePaymentReceipt().then(()=>console.log('M08 receipt: workbook and audit verified'))
     .catch(()=>console.log('M08 receipt: verification failed'));
+}
+
+if(process.env.RENDER==='true'){
+  void probePreparationUpdate().then(()=>console.log('M09 preparation: workbook and audit verified'))
+    .catch(()=>console.log('M09 preparation: verification failed'));
 }

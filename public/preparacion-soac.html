@@ -3,12 +3,46 @@
 <title>Preparación de unidades · SOAC</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f3f2f0;color:#202024;font:16px system-ui,sans-serif}main{max-width:65rem;margin:auto;padding:clamp(1rem,4vw,2rem)}header,section,article{background:white;border:1px solid #dedee2;border-radius:.85rem;padding:1rem;margin-bottom:1rem}header{border-top:4px solid #a90020}nav{display:flex;gap:.8rem;flex-wrap:wrap}a{color:#95001b;font-weight:700}dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:.65rem}dt{color:#555}dd{margin:.15rem 0;font-weight:650;overflow-wrap:anywhere}#status{color:#54545e}
-</style>
+form{display:flex;align-items:end;gap:.6rem;flex-wrap:wrap}label{display:grid;gap:.25rem}select,button{font:inherit;padding:.5rem;min-height:2.5rem;border:1px solid #aaa;border-radius:.45rem}button{background:#a90020;color:white;cursor:pointer}</style>
 <main><header><nav aria-label="Accesos de la operación"><a href="/modulo-03.html">Inventario</a></nav><h1>Preparación de unidades</h1><p id="case"></p></header>
 <section><h2>Órdenes de preparación</h2><p id="status" role="status"></p><div id="entries"></div></section></main>
 <script type="module">
 const el=id=>document.getElementById(id);
 const unit=new URLSearchParams(location.search).get('unidad')?.trim();
+const states=['PENDIENTE','PROGRAMADA','EN PROCESO','TERMINADA','LIBERADA','REQUIERE CORRECCIÓN','CANCELADA'];
+function statusForm(row){
+ const form=document.createElement('form'),label=document.createElement('label');
+ const select=document.createElement('select'),button=document.createElement('button'),notice=document.createElement('p');
+ label.textContent='Estado de la orden';button.textContent='Guardar estado';notice.setAttribute('role','status');
+ let previous=row.Estado;
+ for(const state of new Set([previous,...states])){
+  const option=new Option(state||'Seleccionar estado',state);
+  option.disabled=!state||(state==='LIBERADA'&&row['Control Calidad']!=='APROBADO');
+  select.append(option);
+ }
+ select.value=previous;select.required=true;
+ form.onsubmit=async event=>{
+  event.preventDefault();
+  if(button.disabled)return;
+  button.disabled=true;
+  try{
+   const response=await fetch('/api/preparacion?unidad='+encodeURIComponent(unit),{
+    method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({service:row['Folio Servicio'],previous,state:select.value})
+   });
+   if(response.status===401){location.replace('/firebase-login.html');throw Error('Inicia sesión en SOAC.');}
+   const data=await response.json();
+   if(!response.ok||!data.ok)throw Error(data.error||'No se confirmó el estado.');
+   previous=data.state;
+   select.value=previous;
+   form.closest('article').querySelector('[data-service-state]').textContent=previous;
+   notice.textContent='✓ Estado guardado';
+  }catch(error){notice.textContent=error.message;}
+  finally{button.disabled=false;}
+ };
+ label.append(select);form.append(label,button,notice);
+ return form;
+}
 if(!unit||unit.length>200){
  el('status').textContent='Abre Preparación de unidades desde una unidad de Inventario.';
 }else{
@@ -23,9 +57,13 @@ if(!unit||unit.length>200){
    const card=document.createElement('article'), list=document.createElement('dl');
    for(const [key,value] of Object.entries(row)){
     const item=document.createElement('div'), dt=document.createElement('dt'), dd=document.createElement('dd');
-    dt.textContent=key;dd.textContent=value||'Pendiente';item.append(dt,dd);list.append(item);
+    dt.textContent=key;dd.textContent=value||'Pendiente';
+    if(key==='Estado')dd.dataset.serviceState='';
+    item.append(dt,dd);list.append(item);
    }
-   card.append(list);el('entries').append(card);
+   card.append(list);
+   if(row['Folio Servicio']&&data.services.filter(item=>item['Folio Servicio']===row['Folio Servicio']).length===1)card.append(statusForm(row));
+   el('entries').append(card);
   }
   el('status').textContent=data.services.length?'Consulta de los servicios registrados para esta unidad.':'No hay órdenes registradas con este folio de unidad.';
  }catch(error){el('status').textContent=error.message;}
