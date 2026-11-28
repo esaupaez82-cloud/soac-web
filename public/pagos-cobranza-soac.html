@@ -4,7 +4,7 @@
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f3f2f0;color:#202024;font:16px system-ui,sans-serif}main{max-width:65rem;margin:auto;padding:clamp(1rem,4vw,2rem)}header,section,article{background:white;border:1px solid #dedee2;border-radius:.85rem;padding:1rem;margin-bottom:1rem}header{border-top:4px solid #a90020}nav{display:flex;gap:.8rem;flex-wrap:wrap}a{color:#95001b;font-weight:700}dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:.65rem}dt{color:#555}dd{margin:.15rem 0;font-weight:650;overflow-wrap:anywhere}#status{color:#54545e}
 form{display:flex;align-items:end;flex-wrap:wrap;gap:.6rem}label{display:grid;gap:.25rem}input,button{min-height:2.5rem;padding:.5rem;border:1px solid #aaa;border-radius:.5rem;font:inherit}button{background:#a90020;color:white;cursor:pointer}</style>
-<main><header><nav aria-label="Accesos de la operación"><a href="/modulo-02.html">Centro Digital</a><a id="quote" hidden>Cotizador</a><a id="docs" hidden>Expediente</a></nav><h1>Pagos y Cobranza</h1><p id="case"></p></header>
+<main><header><nav aria-label="Accesos de la operación"><a href="/modulo-02.html">Centro Digital</a><a id="quote" hidden>Cotizador</a><a id="docs" hidden>Expediente</a></nav><h1>Pagos y Cobranza</h1><p id="case"></p><form action="/modulo-08.html"><label>Folio de Centro Digital o Ventas <input name="folio" maxlength="200" required></label><button>Consultar folio</button></form></header>
 <section><h2>Pagarés y cobros verificados</h2><p id="status" role="status"></p><div id="entries"></div></section></main>
 <script type="module">
 const el=id=>document.getElementById(id);
@@ -34,9 +34,9 @@ function receiptForm(note){
 }
 
 if(!folio||folio.length>200){
- el('status').textContent='Abre Pagos y Cobranza desde una ficha de Centro Digital.';
+ el('status').textContent='Ingresa el folio exacto de Centro Digital o Ventas.';
 }else{
- el('case').textContent='Folio Centro Digital · '+folio;
+ el('case').textContent='Folio de operación · '+folio;
  el('status').textContent='Consultando pagarés…';
  try{
   const response=await fetch('/api/pagos-cobranza?folio='+encodeURIComponent(folio),{cache:'no-store'});

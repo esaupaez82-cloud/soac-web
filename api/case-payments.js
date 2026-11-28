@@ -102,9 +102,15 @@ export default function casePayments(req,res){
     if(!['GET','POST'].includes(req.method))throw failure(405,'Método no permitido.');
     if(!actor.write)throw failure(403,'Tu cuenta no tiene acceso a Pagos y Cobranza.');
     const folio=new URL(req.url,'http://localhost').searchParams.get('folio')?.trim();
-    if(!folio||folio.length>200)throw failure(400,'Abre Pagos y Cobranza desde la ficha.');
+    if(!folio||folio.length>200)throw failure(400,'Indica el folio exacto de Centro Digital o Ventas.');
     const {rows}=await database.query('SELECT 1 FROM soac_m02.fichas WHERE folio=$1',[folio]);
-    if(!rows.length)throw failure(404,'El folio de Centro Digital no existe.');
+    if(!rows.length){
+      const [headers=[],...sales]=await read(await sheets(false),'VENTAS!A4:A');
+      if(headers[0]!=='Folio SOAC')throw failure(503,'No se confirmó el encabezado de Ventas.');
+      if(!sales.some(row=>String(row[0]??'').trim()===folio)){
+        throw failure(404,'El folio no existe en Centro Digital ni en Ventas.');
+      }
+    }
     if(req.method==='POST'){
       session.requireOrigin(req);
       if(!req.is('application/json'))throw failure(415,'Formato inválido.');
