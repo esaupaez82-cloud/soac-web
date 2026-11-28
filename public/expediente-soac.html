@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="es-MX"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><title>Expediente Maestro · SOAC</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#212124;background:#f3f2f0;font:16px system-ui,sans-serif}main{max-width:62rem;margin:auto;padding:clamp(1rem,4vw,2rem)}header,section{background:white;border:1px solid #dedde2;border-radius:1rem;padding:1.1rem;margin-bottom:1rem}header{border-top:4px solid #a90020}a{color:#92001c}label{display:grid;gap:.3rem;margin:.75rem 0}input,select,button{font:inherit;min-height:2.7rem;padding:.6rem;border:1px solid #aaa;border-radius:.5rem}button{background:#a90020;color:white;cursor:pointer}li{margin:.6rem 0;overflow-wrap:anywhere}h1{margin:.5rem 0}
+</style>
+<main><header><a href="/modulo-02.html">Centro Digital</a><h1>Expediente Maestro</h1><p id="case"></p></header>
+<section id="workflow" hidden><h2>Seguimiento documental</h2>
+<form id="document" hidden>
+<label>Documento<select name="type"><option>Identificación</option><option>Comprobante de domicilio</option><option>Comprobante de ingresos</option><option>Factura</option><option>Tarjeta de circulación</option><option>Otro documento</option></select></label>
+<label>Estado<select name="status"><option>SOLICITADO</option><option>RECIBIDO</option><option>EN REVISIÓN</option></select></label>
+<label>Enlace al archivo restringido en Drive<input name="drive" type="url" maxlength="500"></label>
+<button id="save">Registrar seguimiento</button>
+</form><p id="status" role="status">Cargando expediente…</p><ul id="events"></ul>
+</section></main>
+<script type="module">
+const el=id=>document.getElementById(id);
+const form=el('document'), status=el('status');
+let requestId;
+const folio=new URLSearchParams(location.search).get('folio');
+el('case').textContent=folio?'Folio Centro Digital · '+folio.slice(0,200):'Abre una ficha en Centro Digital para consultar su expediente.';
+async function request(body){
+ const response=await fetch('/api/expediente?folio='+encodeURIComponent(folio),body===undefined?{cache:'no-store'}:{
+  method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)
+ });
+ if(response.status===401){location.replace('/firebase-login.html');throw Error('Sesión requerida');}
+ const data=await response.json();
+ if(!response.ok)throw Error(data.error||'No se pudo consultar el expediente.');
+ return data;
+}
+async function load(){
+ const {events,write}=await request();
+ form.hidden=!write;
+ const list=el('events');
+ list.replaceChildren();
+ for(const event of events){
+  const item=document.createElement('li');
+  item.textContent=event.document_type+' · '+event.status+' · '+new Date(event.created_at).toLocaleString('es-MX',{timeZone:'America/Mexico_City'});
+  if(event.drive_file_id){
+   const link=document.createElement('a');
+   link.textContent=' Abrir archivo en Drive';
+   link.href='https://drive.google.com/file/d/'+encodeURIComponent(event.drive_file_id)+'/view';
+   link.target='_blank';link.rel='noopener noreferrer';item.append(link);
+  }
+  list.append(item);
+ }
+ status.textContent=events.length?events.length+' registros de seguimiento':'Aún no hay registros de seguimiento.';
+}
+form.oninput=()=>{requestId=undefined;};
+form.elements.status.onchange=()=>{form.elements.drive.required=form.elements.status.value!=='SOLICITADO';};
+form.onsubmit=async event=>{
+ event.preventDefault();
+ const button=el('save');
+ if(button.disabled)return;
+ button.disabled=true;
+ try{
+  requestId??=crypto.randomUUID();
+  const result=await request({...Object.fromEntries(new FormData(form)),requestId});
+  if(!result.ok)throw Error('No se confirmó el registro.');
+  requestId=undefined;form.reset();form.elements.status.onchange();
+  status.textContent='✓ Seguimiento guardado';
+  try{await load();status.textContent='✓ Seguimiento guardado · '+status.textContent;}
+  catch(error){status.textContent='✓ Seguimiento guardado. '+error.message;}
+ }catch(error){status.textContent=error.message;}
+ finally{button.disabled=false;}
+};
+if(folio){el('workflow').hidden=false;load().catch(error=>{status.textContent=error.message;});}
+</script></html>
