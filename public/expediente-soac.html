@@ -3,8 +3,8 @@
 <meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><title>Expediente Maestro · SOAC</title>
 <style>
 *{box-sizing:border-box}body{margin:0;color:#212124;background:#f3f2f0;font:16px system-ui,sans-serif}main{max-width:62rem;margin:auto;padding:clamp(1rem,4vw,2rem)}header,section{background:white;border:1px solid #dedde2;border-radius:1rem;padding:1.1rem;margin-bottom:1rem}header{border-top:4px solid #a90020}a{color:#92001c}label{display:grid;gap:.3rem;margin:.75rem 0}input,select,button{font:inherit;min-height:2.7rem;padding:.6rem;border:1px solid #aaa;border-radius:.5rem}button{background:#a90020;color:white;cursor:pointer}li{margin:.6rem 0;overflow-wrap:anywhere}h1{margin:.5rem 0}
-</style>
-<main><header><a href="/modulo-02.html">Centro Digital</a><h1>Expediente Maestro</h1><p id="case"></p></header>
+</style><link rel="stylesheet" href="/soac-premium.css">
+<main><header><div class="soac-brand"><img src="/soac-clasa.webp" alt="Automotriz CLASA Seminuevos" width="440" height="118"><a href="/portal-soac.html">Módulos SOAC</a></div><a href="/modulo-02.html">Centro Digital</a><h1>Expediente Maestro</h1><p id="case"></p></header>
 <section id="workflow" hidden><h2>Seguimiento documental</h2>
 <form id="document" hidden>
 <label>Documento<select name="type"><option>Identificación</option><option>Comprobante de domicilio</option><option>Comprobante de ingresos</option><option>Factura</option><option>Tarjeta de circulación</option><option>Otro documento</option></select></label>
@@ -23,7 +23,7 @@ async function request(body){
  const response=await fetch('/api/expediente?folio='+encodeURIComponent(folio),body===undefined?{cache:'no-store'}:{
   method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)
  });
- if(response.status===401){location.replace('/firebase-login.html');throw Error('Sesión requerida');}
+ if(response.status===401){location.replace('/firebase-login.html?next='+encodeURIComponent(location.pathname+location.search));throw Error('Sesión requerida');}
  const data=await response.json();
  if(!response.ok)throw Error(data.error||'No se pudo consultar el expediente.');
  return data;

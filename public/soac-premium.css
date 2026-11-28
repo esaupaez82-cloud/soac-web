@@ -1,0 +1,31 @@
+:root{
+ color-scheme:light;
+ --soac-ink:#19191e;
+ --soac-muted:#555762;
+ --soac-red:#a70b28;
+ --soac-line:#e1dfe2;
+ --soac-page:#f3f1f0;
+}
+body{background:var(--soac-page);color:var(--soac-ink);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.5}
+body main{max-width:76rem;padding:clamp(.85rem,3vw,2.65rem);margin-inline:auto}
+main>header{
+ display:block;border:1px solid #353238;border-top:4px solid #bc1636;
+ background:#1e1d22;color:#fff;border-radius:1rem;padding:clamp(1.1rem,3.5vw,2.25rem);
+ margin-bottom:1.25rem
+}
+main>header h1{margin:.6rem 0;font-size:clamp(1.75rem,4vw,2.8rem);line-height:1.1;letter-spacing:-.035em}
+main>header p,main>header .description,main>header .brand{color:#efedf1}
+main>header a{color:#fff;text-decoration-thickness:1px;text-underline-offset:3px}
+main>header>*+*{margin-top:.55rem}
+.soac-brand{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.75rem;margin-bottom:1rem}
+.soac-brand img{display:block;width:136px;height:auto;background:#fff;border-radius:.45rem;padding:.35rem}
+.soac-brand a{font-weight:650}
+main section,main article,dialog{border-color:var(--soac-line);box-shadow:0 2px 8px #27232c08}
+main section,dialog{border-radius:1rem}
+main h2,dialog h2{letter-spacing:-.02em}
+main a:not(.soac-brand a):not(header a),dialog a{color:var(--soac-red);text-underline-offset:3px}
+button.primary,main button[type=submit],dialog button[type=submit]{background:var(--soac-red);color:white;border-color:var(--soac-red)}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid #bc1636;outline-offset:3px}
+button:disabled{opacity:.55;cursor:default}
+@media(max-width:550px){main>header{padding:1rem}.soac-brand img{width:118px}}
+@media print{main>header{background:white;color:black;border:0}.soac-brand a{display:none}main>header p{color:black}}

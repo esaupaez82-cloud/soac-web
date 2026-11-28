@@ -3,9 +3,9 @@
 <meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><title>Cotizador de financiamiento · SOAC</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f3f3f3;color:#202024;font:16px system-ui,sans-serif}main{max-width:64rem;margin:auto;padding:clamp(1rem,4vw,2rem)}header,section{background:white;border:1px solid #dedee2;border-radius:1rem;padding:1rem;margin-bottom:1rem}header{border-top:4px solid #a90020}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:.8rem}label{display:grid;gap:.25rem}button,input,select{min-height:2.7rem;padding:.5rem;border:1px solid #aaa;border-radius:.5rem;font:inherit}button{background:#a90020;color:white;cursor:pointer}.actions{margin-top:1rem}.table{overflow:auto}table{width:100%;border-collapse:collapse}th,td{padding:.6rem;text-align:right;border-bottom:1px solid #ddd;white-space:nowrap}#error{color:#a00020}@media print{body{background:white}.actions,form,header a{display:none}main{padding:0}}
-</style>
+</style><link rel="stylesheet" href="/soac-premium.css">
 <main>
-<header><a href="/modulo-02.html">Centro Digital</a><h1>Cotizador de financiamiento</h1><p>Automotriz CLASA® · Simulación sujeta a confirmación y evaluación.</p><p id="case" hidden></p></header>
+<header><div class="soac-brand"><img src="/soac-clasa.webp" alt="Automotriz CLASA Seminuevos" width="440" height="118"><a href="/portal-soac.html">Módulos SOAC</a></div><a href="/modulo-02.html">Centro Digital</a><h1>Cotizador de financiamiento</h1><p>Automotriz CLASA® · Simulación sujeta a confirmación y evaluación.</p><p id="case" hidden></p></header>
 <section><form id="form">
 <div class="grid">
 <label>Modelo (año)<input name="year" type="number" min="1900" required></label>
@@ -31,7 +31,7 @@ const form=el('form'), fields=form.elements;
 const format=new Intl.NumberFormat('es-MX',{style:'currency',currency:'MXN'});
 const money=value=>format.format(value);
 const session=await fetch('/api/auth?action=session',{cache:'no-store'});
-if(!session.ok){location.replace('/firebase-login.html');throw Error('Sesión requerida');}
+if(!session.ok){location.replace('/firebase-login.html?next='+encodeURIComponent(location.pathname+location.search));throw Error('Sesión requerida');}
 const account=await session.json();
 let simulation;
 const folio=new URLSearchParams(location.search).get('folio');
@@ -93,7 +93,7 @@ async function quoteRequest(body){
  const response=await fetch('/api/cotizaciones?folio='+encodeURIComponent(folio),body===undefined?{cache:'no-store'}:{
   method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)
  });
- if(response.status===401){location.replace('/firebase-login.html');throw Error('Sesión requerida');}
+ if(response.status===401){location.replace('/firebase-login.html?next='+encodeURIComponent(location.pathname+location.search));throw Error('Sesión requerida');}
  const result=await response.json();
  if(!response.ok)throw Error(result.error||'No se pudo acceder a las cotizaciones.');
  return result;
