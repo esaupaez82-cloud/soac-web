@@ -52,6 +52,8 @@ function render(){
   add(card,'p',unit.folio+' · '+(unit.estado||'Sin estado'));
   add(card,'p',unit.precio||'Precio pendiente');
   add(card,'button',editable?'Editar unidad':'Ver unidad').onclick=()=>open(unit);
+  const preparation=add(card,'a',' · Preparación');
+  preparation.href='/modulo-09.html?unidad='+encodeURIComponent(unit.folio);
  }
  return matches.length;
 }

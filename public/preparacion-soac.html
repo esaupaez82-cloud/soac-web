@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="es-MX"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
+<title>Preparación de unidades · SOAC</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f2f0;color:#202024;font:16px system-ui,sans-serif}main{max-width:65rem;margin:auto;padding:clamp(1rem,4vw,2rem)}header,section,article{background:white;border:1px solid #dedee2;border-radius:.85rem;padding:1rem;margin-bottom:1rem}header{border-top:4px solid #a90020}nav{display:flex;gap:.8rem;flex-wrap:wrap}a{color:#95001b;font-weight:700}dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:.65rem}dt{color:#555}dd{margin:.15rem 0;font-weight:650;overflow-wrap:anywhere}#status{color:#54545e}
+</style>
+<main><header><nav aria-label="Accesos de la operación"><a href="/modulo-03.html">Inventario</a></nav><h1>Preparación de unidades</h1><p id="case"></p></header>
+<section><h2>Órdenes de preparación</h2><p id="status" role="status"></p><div id="entries"></div></section></main>
+<script type="module">
+const el=id=>document.getElementById(id);
+const unit=new URLSearchParams(location.search).get('unidad')?.trim();
+if(!unit||unit.length>200){
+ el('status').textContent='Abre Preparación de unidades desde una unidad de Inventario.';
+}else{
+ el('case').textContent='Folio de unidad · '+unit;
+ el('status').textContent='Consultando seguimiento…';
+ try{
+  const response=await fetch('/api/preparacion?unidad='+encodeURIComponent(unit),{cache:'no-store'});
+  if(response.status===401){location.replace('/firebase-login.html');throw Error('Inicia sesión en SOAC.');}
+  const data=await response.json();
+  if(!response.ok)throw Error(data.error||'No se pudieron consultar las órdenes.');
+  for(const row of data.services){
+   const card=document.createElement('article'), list=document.createElement('dl');
+   for(const [key,value] of Object.entries(row)){
+    const item=document.createElement('div'), dt=document.createElement('dt'), dd=document.createElement('dd');
+    dt.textContent=key;dd.textContent=value||'Pendiente';item.append(dt,dd);list.append(item);
+   }
+   card.append(list);el('entries').append(card);
+  }
+  el('status').textContent=data.services.length?'Consulta de los servicios registrados para esta unidad.':'No hay órdenes registradas con este folio de unidad.';
+ }catch(error){el('status').textContent=error.message;}
+}
+</script></html>
