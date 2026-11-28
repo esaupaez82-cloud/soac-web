@@ -1,6 +1,7 @@
 import {randomUUID} from 'node:crypto';
 import {GoogleAuth} from 'google-auth-library';
-import {session} from '../lib/m02-providers.js';
+import {database, session} from '../lib/m02-providers.js';
+import {planInventoryRegistration} from '../lib/inventory-registration.js';
 import {failure, handleJson} from '../lib/m02-session.js';
 
 const workbook = '1X-qOPULagTNcsT0rdA8Lp6Whm0qfcnvZ6sfmIv-zwLI';
@@ -127,6 +128,48 @@ async function save(client, user, body) {
   return {ok:true, folio:current.folio};
 }
 
+async function registrationPlan(client,body){
+  const [headers=[],...rows]=await read(client,'INVENTARIO!A4:BI1497','FORMULA');
+  const year=Number(new Intl.DateTimeFormat('en',{year:'numeric',timeZone:'America/Mexico_City'}).format(new Date()));
+  const purchases=await read(client,'COMPRAS_TOMA!N5:AQ','UNFORMATTED_VALUE');
+  const reserved=purchases.map(row=>({vin:row[0],folio:row[29]}));
+  return planInventoryRegistration(headers,rows,body,year,reserved);
+}
+
+export async function probeInventoryRegistration(){
+  const client=await sheets(false);
+  const {entries}=await registrationPlan(client,{vin:'S0AC0000000000001',
+    origen:'Ensayo',marca:'Ensayo',modelo:'Ensayo',anio:2022,version:'Ensayo',kilometraje:0,precio:1});
+  const state=entries.find(entry=>entry.column===15)?.value;
+  const publishing=entries.find(entry=>entry.column===25)?.value;
+  if(state!=='NO PUBLICAR'||publishing!=='NO')throw Error('Unsafe registration defaults');
+}
+async function register(client,user,body){
+  const db=await database.connect();
+  try{
+    await db.query('BEGIN');
+    await db.query('SELECT pg_advisory_xact_lock($1)',[1559351003]);
+    const {folio,rowNumber,entries}=await registrationPlan(client,body);
+    const stamp=new Date().toISOString();
+    const requests=entries.map(({column,value})=>({
+      updateCells:{start:{sheetId:1001,rowIndex:rowNumber-1,columnIndex:column},
+        rows:[cells([value])],fields:'userEnteredValue'}
+    }));
+    requests.push({appendCells:{sheetId:9515810,rows:entries.map(({field,value})=>
+      cells([stamp,user.uid,'ALTA',folio,String(rowNumber),field,'',String(value)])),fields:'userEnteredValue'}});
+    await client.request({url:endpoint+':batchUpdate',method:'POST',data:{requests},timeout:10000});
+    const [verified=[]]=await read(client,'INVENTARIO!A'+rowNumber+':AS'+rowNumber,'UNFORMATTED_VALUE');
+    if(entries.some(({column,value})=>String(verified[column])!==String(value))){
+      throw failure(502,'No se confirmó el alta. Busca la unidad por folio antes de reintentar.');
+    }
+    return {ok:true,folio};
+  }finally{
+    try{await db.query('ROLLBACK');}
+    catch(error){db.release(error);throw error;}
+    db.release();
+  }
+}
+
 export default function inventoryAdmin(req,res) {
   return handleJson(res, async () => {
     session.requireSetup();
@@ -143,7 +186,10 @@ export default function inventoryAdmin(req,res) {
     if (!assigned) throw failure(403,'La cuenta no tiene permiso de edición de inventario.');
     if (!await inventoryWriteAvailable()) throw failure(503,'Google Drive aún no confirma permiso de edición en el inventario oficial.');
     if (!req.is('application/json')) throw failure(415,'Formato inválido.');
-    const job = tail.then(async () => save(await sheets(true),user,req.body));
+    const job = tail.then(async () => {
+      const client=await sheets(true);
+      return req.body?.action==='create' ? register(client,user,req.body) : save(client,user,req.body);
+    });
     tail = job.catch(() => {});
     return job;
   });

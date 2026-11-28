@@ -10,7 +10,7 @@
 <main>
 <header><a href="/modulo-02.html">Centro Digital</a><h1>Inventario</h1><a href="https://automotriz-clasa-sitio-publico.vercel.app/catalogo/" target="_blank" rel="noopener noreferrer">Ver catálogo público</a></header>
 <section aria-label="Unidades">
-<div class="bar"><input id="search" placeholder="Marca, modelo, año o folio" aria-label="Buscar unidad"><button id="reload">Actualizar</button></div>
+<div class="bar"><input id="search" placeholder="Marca, modelo, año o folio" aria-label="Buscar unidad"><button id="reload">Actualizar</button><button id="register" class="primary" hidden>Nueva unidad</button></div>
 <p id="permissions"></p><p id="status" role="status">Cargando unidades…</p><div id="units"></div>
 </section>
 </main>
@@ -21,6 +21,20 @@
 <label>Publicación<select name="publicar"></select></label>
 <p id="error" role="alert"></p>
 <div class="bar"><button id="save" class="primary" type="submit">Guardar unidad</button><button id="close" type="button">Cerrar</button></div>
+</form></dialog>
+<dialog id="registration"><form id="registration-form">
+<h2>Nueva unidad</h2><p>El alta se guarda fuera del catálogo hasta autorizar la publicación.</p>
+<label>VIN <input name="vin" required minlength="17" maxlength="17" pattern="[A-HJ-NPR-Za-hj-npr-z0-9]{17}"></label>
+<label>Origen <input name="origen" required maxlength="100" placeholder="Compra, toma a cuenta u otro origen"></label>
+<label>Marca <input name="marca" required maxlength="100"></label>
+<label>Modelo <input name="modelo" required maxlength="100"></label>
+<label>Año <input name="anio" type="number" min="1900" required></label>
+<label>Versión <input name="version" required maxlength="100"></label>
+<label>Kilometraje <input name="kilometraje" type="number" min="0" required></label>
+<label>Precio de venta en MXN <input name="precio" type="number" min="1" required></label>
+<label>Folio de origen de Compra Inteligente, si ya existe <input name="folioOrigen" maxlength="15"></label>
+<p id="registration-error" role="alert"></p>
+<div class="bar"><button class="primary" id="registration-save">Dar de alta</button><button type="button" id="registration-close">Cerrar</button></div>
 </form></dialog>
 <script type="module">
 const el=id=>document.getElementById(id);
@@ -62,6 +76,7 @@ async function load(){
   const data=await request();
   units=data.vehicles;
   editable=data.write===true;
+  el('register').hidden=!editable;
   el('permissions').textContent=editable?'':'Acceso de consulta.';
   status.textContent=render()+' unidades';
  }catch(error){status.textContent=error.message;}
@@ -112,6 +127,31 @@ el('search').oninput=()=>{status.textContent=render()+' unidades';};
 el('reload').onclick=load;
 el('close').onclick=()=>editor.close();
 editor.addEventListener('cancel',event=>{if(saving)event.preventDefault();});
+const registration=el('registration'),registrationForm=el('registration-form');
+el('register').onclick=()=>{
+ registrationForm.reset();
+ el('registration-error').textContent='';
+ registration.showModal();
+};
+el('registration-close').onclick=()=>registration.close();
+registration.addEventListener('cancel',event=>{if(el('registration-save').disabled)event.preventDefault();});
+registrationForm.onsubmit=async event=>{
+ event.preventDefault();
+ const button=el('registration-save');
+ if(!editable||button.disabled)return;
+ const input=Object.fromEntries(new FormData(registrationForm));
+ const body={...input,action:'create',anio:Number(input.anio),kilometraje:Number(input.kilometraje),precio:Number(input.precio)};
+ button.disabled=el('registration-close').disabled=true;
+ el('registration-error').textContent='';
+ try{
+  const result=await request(body);
+  if(!result.ok||!result.folio)throw Error('El servidor no confirmó el alta.');
+  registration.close();
+  await load();
+  status.textContent='✓ Unidad registrada · '+result.folio+' · '+status.textContent;
+ }catch(error){el('registration-error').textContent=error.message;}
+ finally{button.disabled=el('registration-close').disabled=false;}
+};
 void load();
 </script>
 </html>

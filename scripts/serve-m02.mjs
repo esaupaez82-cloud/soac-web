@@ -12,7 +12,7 @@ import caseDocuments, {probeDocumentStorage} from '../api/case-documents.js';
 import purchaseEstimates, {probePurchaseStorage} from '../api/purchase-estimates.js';
 import financingQuotes, {probeQuoteStorage} from '../api/financing-quotes.js';
 import catalogInventory from '../api/catalog-inventory.js';
-import inventoryAdmin, {inventoryWriteAvailable} from '../api/inventory-admin.js';
+import inventoryAdmin, {inventoryWriteAvailable,probeInventoryRegistration} from '../api/inventory-admin.js';
 import {generateDraft} from '../lib/m02-drafts.js';
 import {database} from '../lib/m02-providers.js';
 
@@ -194,4 +194,9 @@ if (process.env.RENDER === 'true' && process.env.OPENAI_API_KEY) {
 if (process.env.RENDER === 'true') {
   void inventoryWriteAvailable().then(canEdit=>console.log('M03 write access: '+(canEdit?'confirmed':'not confirmed')))
     .catch(()=>console.log('M03 write access: not confirmed'));
+}
+
+if(process.env.RENDER==='true'){
+  void probeInventoryRegistration().then(()=>console.log('M03 registration: live template verified'))
+    .catch(()=>console.log('M03 registration: verification failed'));
 }
