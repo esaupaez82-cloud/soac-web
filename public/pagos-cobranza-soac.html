@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="es-MX"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
+<title>Pagos y Cobranza · SOAC</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f2f0;color:#202024;font:16px system-ui,sans-serif}main{max-width:65rem;margin:auto;padding:clamp(1rem,4vw,2rem)}header,section,article{background:white;border:1px solid #dedee2;border-radius:.85rem;padding:1rem;margin-bottom:1rem}header{border-top:4px solid #a90020}nav{display:flex;gap:.8rem;flex-wrap:wrap}a{color:#95001b;font-weight:700}dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:.65rem}dt{color:#555}dd{margin:.15rem 0;font-weight:650;overflow-wrap:anywhere}#status{color:#54545e}
+</style>
+<main><header><nav aria-label="Accesos de la operación"><a href="/modulo-02.html">Centro Digital</a><a id="quote" hidden>Cotizador</a><a id="docs" hidden>Expediente</a></nav><h1>Pagos y Cobranza</h1><p id="case"></p></header>
+<section><h2>Pagarés y cobros verificados</h2><p id="status" role="status"></p><div id="entries"></div></section></main>
+<script type="module">
+const el=id=>document.getElementById(id);
+const folio=new URLSearchParams(location.search).get('folio')?.trim();
+if(!folio||folio.length>200){
+ el('status').textContent='Abre Pagos y Cobranza desde una ficha de Centro Digital.';
+}else{
+ el('case').textContent='Folio Centro Digital · '+folio;
+ el('status').textContent='Consultando pagarés…';
+ try{
+  const response=await fetch('/api/pagos-cobranza?folio='+encodeURIComponent(folio),{cache:'no-store'});
+  if(response.status===401){location.replace('/firebase-login.html');throw Error('Inicia sesión en SOAC.');}
+  const data=await response.json();
+  if(!response.ok)throw Error(data.error||'No se pudieron consultar los pagarés.');
+  for(const [id,path] of [['quote','/modulo-05.html'],['docs','/modulo-06.html']]){
+   el(id).href=path+'?folio='+encodeURIComponent(folio);
+   el(id).hidden=false;
+  }
+  const labels={note:'Pagaré',due:'Vencimiento',scheduled:'Importe programado',state:'Estado registrado',verified:'Cobro verificado',paidAt:'Fecha de pago',evidence:'Revisión de evidencia'};
+ for(const row of data.payments){
+   const card=document.createElement('article'), list=document.createElement('dl');
+   for(const [key,value] of Object.entries(row)){
+    const item=document.createElement('div'), dt=document.createElement('dt'), dd=document.createElement('dd');
+    dt.textContent=labels[key];dd.textContent=value||'Pendiente';item.append(dt,dd);list.append(item);
+   }
+   card.append(list);el('entries').append(card);
+  }
+  el('status').textContent=data.payments.length?'Consulta de los pagarés registrados y su evidencia.':'No hay pagarés con este folio exacto.';
+ }catch(error){el('status').textContent=error.message;}
+}
+</script></html>
