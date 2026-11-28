@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="es-MX"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Dirección · SOAC</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f2f0;color:#202024;font:16px system-ui,sans-serif}main{max-width:72rem;margin:auto;padding:clamp(1rem,4vw,2rem)}header,section,article{background:white;border:1px solid #dedee2;border-radius:.85rem;padding:1rem;margin-bottom:1rem}header{border-top:4px solid #a90020}a{color:#95001b;font-weight:700}select{min-height:2.5rem;padding:.45rem;font:inherit}#metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:.7rem}h1{margin:.5rem 0}h3{font-size:1rem;margin:0}article p{font-size:2rem;font-weight:750;margin:.65rem 0 0}
+</style>
+<main><header><a href="/modulo-02.html">Centro Digital</a> · <a href="/modulo-10.html">Reportes</a><h1>Dirección operativa</h1><p>Seguimiento de las fichas, propuestas y cotizaciones de SOAC</p></header>
+<section><p id="status" role="status"></p><div id="metrics"></div></section></main>
+<script type="module">
+const el=id=>document.getElementById(id);
+const labels={cases:'Fichas en Centro Digital',unassigned:'Fichas sin responsable',without_next_action:'Fichas sin siguiente acción',quoted_cases:'Fichas con cotización de financiamiento',purchase_cases:'Fichas con propuesta de compra'};
+async function load(){
+ el('status').textContent='Consultando actividad…';
+ el('metrics').replaceChildren();
+ try{
+  const response=await fetch('/api/direccion',{cache:'no-store'});
+  if(response.status===401){location.replace('/firebase-login.html');throw Error('Inicia sesión en SOAC.');}
+  const data=await response.json();
+  if(!response.ok)throw Error(data.error||'No se pudo generar el reporte.');
+  for(const [key,label] of Object.entries(labels)){
+   const card=document.createElement('article'),title=document.createElement('h3'),value=document.createElement('p');
+   title.textContent=label;value.textContent=Number(data.metrics[key]).toLocaleString('es-MX');
+   card.append(title,value);el('metrics').append(card);
+  }
+  el('status').textContent='Indicadores calculados a partir de los registros de SOAC.';
+ }catch(error){el('status').textContent=error.message;}
+}
+void load();
+</script></html>
