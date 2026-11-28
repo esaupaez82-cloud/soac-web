@@ -7,7 +7,7 @@ import directionOverview, {readDirection} from '../api/direction-overview.js';
 import operationsReport, {readOperationsReport,summarizeOperations} from '../api/operations-report.js';
 import unitPreparation from '../api/unit-preparation.js';
 import casePayments from '../api/case-payments.js';
-import financingCase from '../api/financing-case.js';
+import financingCase, {probeFinancingFollowup} from '../api/financing-case.js';
 import caseDocuments, {probeDocumentStorage} from '../api/case-documents.js';
 import purchaseEstimates, {probePurchaseStorage} from '../api/purchase-estimates.js';
 import financingQuotes, {probeQuoteStorage} from '../api/financing-quotes.js';
@@ -30,7 +30,7 @@ app.get('/modulo-04.html', (_req,res)=>res.set('Cache-Control','no-store').set('
 app.get('/purchase-estimate.mjs', (_req,res)=>res.type('text/javascript').sendFile(fileURLToPath(new URL('../lib/purchase-estimate.js',import.meta.url))));
 app.all('/api/expediente',caseDocuments);
 app.get('/modulo-06.html', (_req,res)=>res.set('Cache-Control','no-store').set('Referrer-Policy','no-referrer').sendFile(fileURLToPath(new URL('../public/expediente-soac.html',import.meta.url))));
-app.get('/api/gestion-financiamiento', financingCase);
+app.all('/api/gestion-financiamiento', financingCase);
 app.get('/modulo-07.html', (_req,res)=>res.set('Cache-Control','no-store').set('Referrer-Policy','no-referrer').sendFile(fileURLToPath(new URL('../public/gestion-financiamiento-soac.html',import.meta.url))));
 app.get('/api/pagos-cobranza', casePayments);
 app.get('/modulo-08.html', (_req,res)=>res.set('Cache-Control','no-store').set('Referrer-Policy','no-referrer').sendFile(fileURLToPath(new URL('../public/pagos-cobranza-soac.html',import.meta.url))));
@@ -199,4 +199,9 @@ if (process.env.RENDER === 'true') {
 if(process.env.RENDER==='true'){
   void probeInventoryRegistration().then(()=>console.log('M03 registration: live template verified'))
     .catch(()=>console.log('M03 registration: verification failed'));
+}
+
+if(process.env.RENDER==='true'){
+  void probeFinancingFollowup().then(()=>console.log('M07 followup: workbook and audit verified'))
+    .catch(()=>console.log('M07 followup: verification failed'));
 }
