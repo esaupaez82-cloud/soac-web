@@ -1,3 +1,4 @@
+import {randomUUID} from 'node:crypto';
 import {GoogleAuth} from 'google-auth-library';
 import {session} from '../lib/m02-providers.js';
 import {failure, handleJson} from '../lib/m02-session.js';
@@ -23,14 +24,22 @@ export async function inventoryWriteAvailable(){
   if(Date.now()>=accessUntil){
     accessUntil=Date.now()+60000;
     access=(async()=>{
-      const auth=await new GoogleAuth({
-        credentials:JSON.parse(raw),
-        scopes:['https://www.googleapis.com/auth/drive.metadata.readonly']
-      }).getClient();
-      const query=new URLSearchParams({fields:'id,trashed,capabilities(canEdit)',supportsAllDrives:'true'});
-      const {data}=await auth.request({url:'https://www.googleapis.com/drive/v3/files/'+workbook+'?'+query,timeout:10000});
-      return data.id===workbook && data.trashed!==true && data.capabilities?.canEdit===true;
-    })().catch(()=>false);
+      const client=await sheets(true);
+      const nonce='SOAC-write-permission-'+randomUUID();
+      const {data}=await client.request({
+        url:endpoint+':batchUpdate',method:'POST',timeout:10000,
+        data:{requests:[{findReplace:{
+          find:nonce,replacement:nonce,matchCase:true,matchEntireCell:true,
+          range:{sheetId:1001,startRowIndex:0,endRowIndex:1,startColumnIndex:0,endColumnIndex:1}
+        }}]}
+      });
+      return data.spreadsheetId===workbook && data.replies?.length===1 &&
+        Number(data.replies[0]?.findReplace?.occurrencesChanged??0)===0;
+    })().catch(error=>{
+      const code=Number(error.response?.status??0);
+      if(code)console.log('M03 Google Sheets write probe HTTP '+code);
+      return false;
+    });
   }
   return access;
 }
