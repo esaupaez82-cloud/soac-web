@@ -12,7 +12,7 @@ import caseDocuments, {probeDocumentStorage} from '../api/case-documents.js';
 import purchaseEstimates, {probePurchaseStorage} from '../api/purchase-estimates.js';
 import financingQuotes, {probeQuoteStorage} from '../api/financing-quotes.js';
 import catalogInventory from '../api/catalog-inventory.js';
-import inventoryAdmin from '../api/inventory-admin.js';
+import inventoryAdmin, {inventoryWriteAvailable} from '../api/inventory-admin.js';
 import {generateDraft} from '../lib/m02-drafts.js';
 import {database} from '../lib/m02-providers.js';
 
@@ -189,4 +189,9 @@ if (process.env.RENDER === 'true' && process.env.OPENAI_API_KEY) {
   const report={start:'2026-11-01',end:'2026-11-02',metrics:{new_cases:2,purchase_estimates:1,financing_quotes:3,document_events:0}};
   void summarizeOperations(report).then(()=>console.log('M10 AI: generation verified'))
     .catch(()=>console.log('M10 AI: verification failed'));
+}
+
+if (process.env.RENDER === 'true') {
+  void inventoryWriteAvailable().then(canEdit=>console.log('M03 write access: '+(canEdit?'confirmed':'not confirmed')))
+    .catch(()=>console.log('M03 write access: not confirmed'));
 }

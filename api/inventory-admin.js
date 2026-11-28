@@ -10,9 +10,34 @@ const columns = {
   publicar: ['Publicar IA', 25], disponibilidad: ['Disponibilidad declarada SOAC', 44]
 };
 let tail = Promise.resolve();
+let access;
+let accessUntil = 0;
+
+function editorCredential(){
+  return process.env.SOAC_INVENTORY_EDITOR_GOOGLE_JSON || process.env.SOAC_M02_IMPORT_GOOGLE_JSON;
+}
+
+export async function inventoryWriteAvailable(){
+  const raw=editorCredential();
+  if(!raw)return false;
+  if(Date.now()>=accessUntil){
+    accessUntil=Date.now()+60000;
+    access=(async()=>{
+      const auth=await new GoogleAuth({
+        credentials:JSON.parse(raw),
+        scopes:['https://www.googleapis.com/auth/drive.metadata.readonly']
+      }).getClient();
+      const query=new URLSearchParams({fields:'id,trashed,capabilities(canEdit)',supportsAllDrives:'true'});
+      const {data}=await auth.request({url:'https://www.googleapis.com/drive/v3/files/'+workbook+'?'+query,timeout:10000});
+      return data.id===workbook && data.trashed!==true && data.capabilities?.canEdit===true;
+    })().catch(()=>false);
+  }
+  return access;
+}
+
 
 async function sheets(write) {
-  const raw = process.env[write ? 'SOAC_INVENTORY_EDITOR_GOOGLE_JSON' : 'SOAC_M02_IMPORT_GOOGLE_JSON'];
+  const raw = write ? editorCredential() : process.env.SOAC_M02_IMPORT_GOOGLE_JSON;
   if (!raw) throw failure(503, 'La conexión del inventario aún no está configurada.');
   return new GoogleAuth({
     credentials: JSON.parse(raw),
@@ -98,15 +123,16 @@ export default function inventoryAdmin(req,res) {
     session.requireSetup();
     const user = await session.get(req);
     const allowlist = new Set((process.env.SOAC_INVENTORY_EDITOR_UIDS ?? '').split(',').map(uid=>uid.trim()).filter(Boolean));
-    const write = user.write && allowlist.has(user.uid) && Boolean(process.env.SOAC_INVENTORY_EDITOR_GOOGLE_JSON);
+    const assigned=user.write && allowlist.has(user.uid);
     if (req.method === 'GET') {
       if (!user.write) throw failure(403,'La cuenta no tiene acceso al inventario interno.');
       const rows = await inventory(await sheets(false));
-      return {vehicles:rows.map(unit).filter(row=>row.folio && row.marca && row.modelo),write};
+      return {vehicles:rows.map(unit).filter(row=>row.folio && row.marca && row.modelo),write:assigned&&await inventoryWriteAvailable()};
     }
     if (req.method !== 'POST') throw failure(405,'Método no permitido.');
     session.requireOrigin(req);
-    if (!write) throw failure(403,'La cuenta no tiene permiso de edición de inventario.');
+    if (!assigned) throw failure(403,'La cuenta no tiene permiso de edición de inventario.');
+    if (!await inventoryWriteAvailable()) throw failure(503,'Google Drive aún no confirma permiso de edición en el inventario oficial.');
     if (!req.is('application/json')) throw failure(415,'Formato inválido.');
     const job = tail.then(async () => save(await sheets(true),user,req.body));
     tail = job.catch(() => {});
