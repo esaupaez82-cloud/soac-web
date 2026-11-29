@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="es-MX"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
+<title>Seguimiento de la operación · SOAC</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif}main section{background:#fff;border:1px solid #dedee2;padding:1rem;margin-bottom:1rem}h2{margin-top:0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:.8rem}dt{font-size:.9rem;color:#555762}dd{margin:.15rem 0;overflow-wrap:anywhere}nav{display:flex;flex-wrap:wrap;gap:.65rem 1rem}ol{padding-left:1.5rem}li{margin:.55rem 0}time{font-variant-numeric:tabular-nums}.tag{font-weight:700}
+</style><link rel="stylesheet" href="/soac-premium.css">
+<main><header><div class="soac-brand"><img src="/soac-clasa.webp" alt="Automotriz CLASA Seminuevos" width="440" height="118"><a href="/portal-soac.html">Módulos SOAC</a></div>
+<h1>Seguimiento de la operación</h1><p id="case"></p><a id="back" href="/modulo-02.html">Volver a Centro Digital</a></header>
+<section><p id="notice" role="status">Consultando datos…</p><dl class="grid" id="current" hidden></dl></section>
+<section id="connections" hidden><h2>Módulos de la operación</h2><nav id="links" aria-label="Módulos vinculados"></nav><ul id="units"></ul></section>
+<section id="timeline" hidden><h2>Historial reciente</h2><ol id="events"></ol></section>
+</main>
+<script type="module">
+const el=id=>document.getElementById(id);
+const folio=new URLSearchParams(location.search).get('folio')?.trim();
+function add(parent,tag,text){
+ const element=document.createElement(tag);
+ element.textContent=text;
+ parent.append(element);
+ return element;
+}
+function link(parent,text,path,query){
+ const item=add(parent,'a',text);
+ item.href=path+'?'+new URLSearchParams(query);
+}
+if(!folio||folio.length>200){
+ el('notice').textContent='Abre Seguimiento desde una ficha de Centro Digital.';
+}else{
+ el('case').textContent='Folio · '+folio;
+ el('back').href='/modulo-02.html?'+new URLSearchParams({folio});
+ try{
+  const response=await fetch('/api/seguimiento?'+new URLSearchParams({folio}),{cache:'no-store'});
+  if(response.status===401)location.replace('/firebase-login.html?next='+encodeURIComponent(location.pathname+location.search));
+  const data=await response.json();
+  if(!response.ok)throw Error(data.error||'No se pudo consultar el seguimiento.');
+  const {current,events,units,bookAvailable}=data;
+  for(const [name,value] of [['Etapa actual',current.stage],['Responsable',current.responsible],['Siguiente acción',current.next_action]]){
+   const item=add(el('current'),'div','');
+   add(item,'dt',name);
+   add(item,'dd',value||'Pendiente de registrar');
+  }
+  for(const [name,path] of [['Compra Inteligente','/modulo-04.html'],['Cotizador','/modulo-05.html'],
+    ['Expediente','/modulo-06.html'],['Financiamiento','/modulo-07.html'],['Pagos y Cobranza','/modulo-08.html']]){
+   link(el('links'),name,path,{folio});
+  }
+  for(const unidad of units){
+   const item=add(el('units'),'li','');
+   link(item,'Preparación de unidad '+unidad,'/modulo-09.html',{unidad});
+  }
+  for(const event of events){
+   const item=add(el('events'),'li','');
+   add(item,'time',event.time);
+   add(item,'span',' · '+event.module+' · '+event.label);
+  }
+  if(!events.length)add(el('events'),'li','Aún no hay actividad registrada en el historial integrado.');
+  el('notice').textContent=bookAvailable?'Horas de Ciudad de México.':'El historial del libro operativo no está disponible. Se muestra la actividad registrada directamente en SOAC.';
+  for(const id of ['current','connections','timeline'])el(id).hidden=false;
+ }catch(error){el('notice').textContent=error.message;}
+}
+</script></html>

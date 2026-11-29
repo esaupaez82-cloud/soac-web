@@ -4,7 +4,7 @@
 <style>
 *{box-sizing:border-box}body{margin:0;color:#212124;background:#f3f2f0;font:16px system-ui,sans-serif}main{max-width:62rem;margin:auto;padding:clamp(1rem,4vw,2rem)}header,section{background:white;border:1px solid #dedde2;border-radius:1rem;padding:1.1rem;margin-bottom:1rem}header{border-top:4px solid #a90020}a{color:#92001c}label{display:grid;gap:.3rem;margin:.75rem 0}input,select,button{font:inherit;min-height:2.7rem;padding:.6rem;border:1px solid #aaa;border-radius:.5rem}button{background:#a90020;color:white;cursor:pointer}li{margin:.6rem 0;overflow-wrap:anywhere}h1{margin:.5rem 0}
 </style><link rel="stylesheet" href="/soac-premium.css">
-<main><header><div class="soac-brand"><img src="/soac-clasa.webp" alt="Automotriz CLASA Seminuevos" width="440" height="118"><a href="/portal-soac.html">Módulos SOAC</a></div><a href="/modulo-02.html">Centro Digital</a><h1>Expediente Maestro</h1><p id="case"></p></header>
+<main><header><div class="soac-brand"><img src="/soac-clasa.webp" alt="Automotriz CLASA Seminuevos" width="440" height="118"><a href="/portal-soac.html">Módulos SOAC</a></div><a href="/modulo-02.html">Centro Digital</a><h1>Expediente Maestro</h1><p id="case"></p><a id="soac-tracking-link" hidden>Ver seguimiento</a></header>
 <section id="workflow" hidden><h2>Seguimiento documental</h2>
 <form id="document" hidden>
 <label>Documento<select name="type"><option>Identificación</option><option>Comprobante de domicilio</option><option>Comprobante de ingresos</option><option>Factura</option><option>Tarjeta de circulación</option><option>Otro documento</option></select></label>
@@ -18,6 +18,7 @@ const el=id=>document.getElementById(id);
 const form=el('document'), status=el('status');
 let requestId;
 const folio=new URLSearchParams(location.search).get('folio');
+if(folio&&folio.length<=200){const tracking=document.getElementById('soac-tracking-link');tracking.href='/seguimiento-soac.html?folio='+encodeURIComponent(folio);tracking.hidden=false;}
 el('case').textContent=folio?'Folio Centro Digital · '+folio.slice(0,200):'Abre una ficha en Centro Digital para consultar su expediente.';
 async function request(body){
  const response=await fetch('/api/expediente?folio='+encodeURIComponent(folio),body===undefined?{cache:'no-store'}:{

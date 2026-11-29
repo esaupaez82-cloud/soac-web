@@ -4,11 +4,12 @@
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f3f2f0;color:#202024;font:16px system-ui,sans-serif}main{max-width:65rem;margin:auto;padding:clamp(1rem,4vw,2rem)}header,section,article{background:white;border:1px solid #dedee2;border-radius:.85rem;padding:1rem;margin-bottom:1rem}header{border-top:4px solid #a90020}nav{display:flex;gap:.8rem;flex-wrap:wrap}a{color:#95001b;font-weight:700}dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:.65rem}dt{color:#555}dd{margin:.15rem 0;font-weight:650;overflow-wrap:anywhere}#status{color:#54545e}
 form{display:flex;align-items:end;flex-wrap:wrap;gap:.6rem}label{display:grid;gap:.25rem}input,button{min-height:2.5rem;padding:.5rem;border:1px solid #aaa;border-radius:.5rem;font:inherit}button{background:#a90020;color:white;cursor:pointer}</style><link rel="stylesheet" href="/soac-premium.css">
-<main><header><div class="soac-brand"><img src="/soac-clasa.webp" alt="Automotriz CLASA Seminuevos" width="440" height="118"><a href="/portal-soac.html">Módulos SOAC</a></div><nav aria-label="Accesos de la operación"><a href="/modulo-02.html">Centro Digital</a><a id="quote" hidden>Cotizador</a><a id="docs" hidden>Expediente</a></nav><h1>Pagos y Cobranza</h1><p id="case"></p><form action="/modulo-08.html"><label>Folio de Centro Digital o Ventas <input name="folio" maxlength="200" required></label><button>Consultar folio</button></form></header>
+<main><header><div class="soac-brand"><img src="/soac-clasa.webp" alt="Automotriz CLASA Seminuevos" width="440" height="118"><a href="/portal-soac.html">Módulos SOAC</a></div><nav aria-label="Accesos de la operación"><a href="/modulo-02.html">Centro Digital</a><a id="quote" hidden>Cotizador</a><a id="docs" hidden>Expediente</a></nav><h1>Pagos y Cobranza</h1><p id="case"></p><form action="/modulo-08.html"><label>Folio de Centro Digital o Ventas <input name="folio" maxlength="200" required></label><button>Consultar folio</button></form><a id="soac-tracking-link" hidden>Ver seguimiento</a></header>
 <section><h2>Pagarés y cobros verificados</h2><p id="status" role="status"></p><div id="entries"></div></section></main>
 <script type="module">
 const el=id=>document.getElementById(id);
 const folio=new URLSearchParams(location.search).get('folio')?.trim();
+if(folio&&folio.length<=200){const tracking=document.getElementById('soac-tracking-link');tracking.href='/seguimiento-soac.html?folio='+encodeURIComponent(folio);tracking.hidden=false;}
 function receiptForm(note){
  const form=document.createElement('form'),label=document.createElement('label');
  const proof=document.createElement('input'),button=document.createElement('button'),notice=document.createElement('p');

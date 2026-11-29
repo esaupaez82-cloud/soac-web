@@ -5,7 +5,7 @@
 *{box-sizing:border-box}body{margin:0;background:#f3f3f3;color:#202024;font:16px system-ui,sans-serif}main{max-width:64rem;margin:auto;padding:clamp(1rem,4vw,2rem)}header,section{background:white;border:1px solid #dedee2;border-radius:1rem;padding:1rem;margin-bottom:1rem}header{border-top:4px solid #a90020}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:.8rem}label{display:grid;gap:.25rem}button,input,select{min-height:2.7rem;padding:.5rem;border:1px solid #aaa;border-radius:.5rem;font:inherit}button{background:#a90020;color:white;cursor:pointer}.actions{margin-top:1rem}.table{overflow:auto}table{width:100%;border-collapse:collapse}th,td{padding:.6rem;text-align:right;border-bottom:1px solid #ddd;white-space:nowrap}#error{color:#a00020}@media print{body{background:white}.actions,form,header a{display:none}main{padding:0}}
 </style><link rel="stylesheet" href="/soac-premium.css">
 <main>
-<header><div class="soac-brand"><img src="/soac-clasa.webp" alt="Automotriz CLASA Seminuevos" width="440" height="118"><a href="/portal-soac.html">Módulos SOAC</a></div><a href="/modulo-02.html">Centro Digital</a><h1>Cotizador de financiamiento</h1><p>Automotriz CLASA® · Simulación sujeta a confirmación y evaluación.</p><p id="case" hidden></p></header>
+<header><div class="soac-brand"><img src="/soac-clasa.webp" alt="Automotriz CLASA Seminuevos" width="440" height="118"><a href="/portal-soac.html">Módulos SOAC</a></div><a href="/modulo-02.html">Centro Digital</a><h1>Cotizador de financiamiento</h1><p>Automotriz CLASA® · Simulación sujeta a confirmación y evaluación.</p><p id="case" hidden></p><a id="soac-tracking-link" hidden>Ver seguimiento</a></header>
 <section><form id="form">
 <div class="grid">
 <label>Modelo (año)<input name="year" type="number" min="1900" required></label>
@@ -35,6 +35,7 @@ if(!session.ok){location.replace('/firebase-login.html?next='+encodeURIComponent
 const account=await session.json();
 let simulation;
 const folio=new URLSearchParams(location.search).get('folio');
+if(folio&&folio.length<=200){const tracking=document.getElementById('soac-tracking-link');tracking.href='/seguimiento-soac.html?folio='+encodeURIComponent(folio);tracking.hidden=false;}
 if(folio){el('case').textContent='Folio Centro Digital · '+folio.slice(0,200);el('case').hidden=false;}
 function update(){
  const year=fields.year.valueAsNumber;
