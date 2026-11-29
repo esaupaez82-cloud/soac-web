@@ -6,6 +6,8 @@ import {failure,handleJson} from '../lib/m02-session.js';
 const workbook='1X-qOPULagTNcsT0rdA8Lp6Whm0qfcnvZ6sfmIv-zwLI';
 const endpoint='https://sheets.googleapis.com/v4/spreadsheets/'+workbook;
 const dateField='Fecha Próximo Seguimiento';
+const stageField='Estado Análisis';
+const stages=['PENDIENTE','EN ANÁLISIS','REQUIERE INFORMACIÓN'];
 const auditTitle='BITACORA_GESTIONES_SOAC';
 const auditFields=['ID EVENTO','FECHA CDMX','TIPO EVENTO','MÓDULO / ORIGEN','CLIENTE / OPERACIÓN','FOLIO SOAC','GESTIÓN / HECHO REGISTRADO','NIVEL DE VERIFICACIÓN','SIGUIENTE ACCIÓN / ALERTA','RESPONSABLE','REFERENCIA / EVIDENCIA','CORTE','NOTA DE CONTROL'];
 const fields=['Financiera','Estado Validación','Expediente Completo','Fecha Envío',
@@ -27,20 +29,23 @@ async function read(client,range,format='FORMATTED_VALUE'){
 }
 
 export function followupTarget(headers,rows,folio,input){
-  const {lender,previous,date}=input??{};
+  const {lender,previous,date,stage,action}=input??{};
+  const stageChange=action==='stage';
+  if(action!==undefined&&!stageChange)throw failure(400,'Acción de seguimiento inválida.');
+  if(stageChange&&(!stages.includes(stage)||!['',...stages].includes(previous)))throw failure(400,'Selecciona una etapa operativa válida.');
   const time=typeof date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(date)?Date.parse(date+'T00:00:00Z'):NaN;
   if(typeof lender!=='string'||!lender.trim()||lender.length>200||typeof previous!=='string'||previous.length>100||
-     !Number.isFinite(time)||new Date(time).toISOString().slice(0,10)!==date||date<'2000-01-01'||date>'2100-12-31'){
+     (!stageChange&&(!Number.isFinite(time)||new Date(time).toISOString().slice(0,10)!==date||date<'2000-01-01'||date>'2100-12-31'))){
     throw failure(400,'Indica una financiera y una fecha de seguimiento válida.');
   }
-  const key=headers.indexOf('Folio SOAC'), name=headers.indexOf('Financiera'), column=headers.indexOf(dateField);
+  const key=headers.indexOf('Folio SOAC'), name=headers.indexOf('Financiera'), column=headers.indexOf(stageChange?stageField:dateField);
   if(key<0||name<0||column<0)throw failure(503,'Los encabezados de Financiamiento cambiaron.');
   const matches=rows.flatMap((row,index)=>String(row[key]??'').trim()===folio&&String(row[name]??'').trim()===lender?[index]:[]);
   if(matches.length!==1)throw failure(409,'El seguimiento no identifica una operación única.');
   const index=matches[0];
   const current=String(rows[index][column]??'').trim();
   if(current!==previous)throw failure(409,'La fecha cambió. Actualiza antes de guardar.');
-  return {rowNumber:index+5,column,key,name,date,serial:time/86400000+25569};
+  return {rowNumber:index+5,column,key,name,date,serial:time/86400000+25569,stageChange,value:stageChange?stage:time/86400000+25569};
 }
 
 function verifyAudit(headers) {
@@ -82,20 +87,21 @@ async function updateFollowup(folio,actor,input){
       throw failure(409,'La fila cambió o la fecha proviene de una fórmula.');
     }
     const [before=[]]=await read(client,range,'UNFORMATTED_VALUE');
-    if(before[target.column]===target.serial)return {ok:true,date:target.date,display:input.previous};
+    if(before[target.column]===target.value)return {ok:true,date:target.date,display:input.previous};
     const time=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Mexico_City',dateStyle:'short',timeStyle:'medium'}).format(new Date());
-    const log=[randomUUID(),time,'REPROGRAMACIÓN DE SEGUIMIENTO','M07 Financiamiento',input.lender,folio,
-      'Fecha anterior: '+(input.previous||'sin fecha')+' · Nueva fecha: '+target.date,
-      'REGISTRADO EN SOAC','Seguimiento programado para '+target.date,actor.uid,'FINANCIAMIENTO fila '+target.rowNumber,'','Fecha operativa sin cambio de dictamen'];
+    const log=[randomUUID(),time,target.stageChange?'CAMBIO DE ETAPA OPERATIVA':'REPROGRAMACIÓN DE SEGUIMIENTO','M07 Financiamiento',input.lender,folio,
+      (target.stageChange?'Etapa':'Fecha')+' anterior: '+(input.previous||'sin registro')+' · Nuevo valor: '+(target.stageChange?target.value:target.date),
+      'REGISTRADO EN SOAC',target.stageChange?'Revisar siguiente acción':'Seguimiento programado para '+target.date,actor.uid,'FINANCIAMIENTO fila '+target.rowNumber,'','Seguimiento operativo sin cambio de dictamen'];
+    const cell=target.stageChange?{userEnteredValue:{stringValue:target.value}}:
+      {userEnteredValue:{numberValue:target.value},userEnteredFormat:{numberFormat:{type:'DATE',pattern:'dd/mm/yyyy'}}};
     await client.request({url:endpoint+':batchUpdate',method:'POST',timeout:10000,data:{requests:[
       {updateCells:{start:{sheetId:1006,rowIndex:target.rowNumber-1,columnIndex:target.column},
-        rows:[{values:[{userEnteredValue:{numberValue:target.serial},userEnteredFormat:{numberFormat:{type:'DATE',pattern:'dd/mm/yyyy'}}}]}],
-        fields:'userEnteredValue,userEnteredFormat.numberFormat'}},
+        rows:[{values:[cell]}],fields:target.stageChange?'userEnteredValue':'userEnteredValue,userEnteredFormat.numberFormat'}},
       {appendCells:{sheetId:211720260,rows:[{values:log.map(value=>({userEnteredValue:{stringValue:value}}))}],fields:'userEnteredValue'}}
     ]}});
     const [verified=[]]=await read(client,range,'UNFORMATTED_VALUE');
-    if(String(verified[target.key]??'').trim()!==folio||verified[target.column]!==target.serial){
-      throw failure(502,'No se confirmó la fecha. Consulta el seguimiento antes de reintentar.');
+    if(String(verified[target.key]??'').trim()!==folio||verified[target.column]!==target.value){
+      throw failure(502,'No se confirmó el cambio. Consulta el seguimiento antes de reintentar.');
     }
     const [formatted=[]]=await read(client,range);
     return {ok:true,date:target.date,display:String(formatted[target.column]??'').trim()};
@@ -122,6 +128,6 @@ export default function financingCase(req,res){
       return updateFollowup(folio,actor,req.body);
     }
     const [headers=[],...entries]=await read(await sheets(false),'FINANCIAMIENTO!A4:BD');
-    return {cases:selectFinancingCases(headers,entries,folio)};
+    return {cases:selectFinancingCases(headers,entries,folio),stages};
   });
 }

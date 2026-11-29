@@ -3,18 +3,23 @@
 <title>Gestión de Financiamiento · SOAC</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f3f2f0;color:#202024;font:16px system-ui,sans-serif}main{max-width:65rem;margin:auto;padding:clamp(1rem,4vw,2rem)}header,section,article{background:white;border:1px solid #dedee2;border-radius:.85rem;padding:1rem;margin-bottom:1rem}header{border-top:4px solid #a90020}nav{display:flex;gap:.8rem;flex-wrap:wrap}a{color:#95001b;font-weight:700}dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:.65rem}dt{color:#555}dd{margin:.15rem 0;font-weight:650;overflow-wrap:anywhere}#status{color:#54545e}
-form{display:flex;align-items:end;gap:.6rem;flex-wrap:wrap}label{display:grid;gap:.25rem}input,button{font:inherit;padding:.55rem;min-height:2.5rem;border:1px solid #acacb0;border-radius:.45rem}button{background:#a90020;color:#fff;cursor:pointer}</style><link rel="stylesheet" href="/soac-premium.css">
+form{display:flex;align-items:end;gap:.6rem;flex-wrap:wrap}label{display:grid;gap:.25rem}input,select,button{font:inherit;padding:.55rem;min-height:2.5rem;border:1px solid #acacb0;border-radius:.45rem}button{background:#a90020;color:#fff;cursor:pointer}</style><link rel="stylesheet" href="/soac-premium.css">
 <main><header><div class="soac-brand"><img src="/soac-clasa.webp" alt="Automotriz CLASA Seminuevos" width="440" height="118"><a href="/portal-soac.html">Módulos SOAC</a></div><nav aria-label="Accesos de la operación"><a href="/modulo-02.html">Centro Digital</a><a id="quote" hidden>Cotizador</a><a id="docs" hidden>Expediente</a></nav><h1>Gestión de Financiamiento</h1><p id="case"></p></header>
 <section><h2>Seguimiento de la operación</h2><p id="status" role="status"></p><div id="entries"></div></section></main>
 <script type="module">
 const el=id=>document.getElementById(id);
 const folio=new URLSearchParams(location.search).get('folio')?.trim();
-function followupForm(row){
+function followupForm(row,stages){
+ const isStage=Array.isArray(stages);
+ const field=isStage?'Estado Análisis':'Fecha Próximo Seguimiento';
  const form=document.createElement('form'),label=document.createElement('label');
- const date=document.createElement('input'),button=document.createElement('button'),notice=document.createElement('p');
- label.textContent='Nueva fecha de seguimiento';date.type='date';date.required=true;
- button.textContent='Guardar fecha';notice.setAttribute('role','status');
- let previous=row['Fecha Próximo Seguimiento'];
+ const date=document.createElement(isStage?'select':'input'),button=document.createElement('button'),notice=document.createElement('p');
+ label.textContent=isStage?'Etapa operativa':'Nueva fecha de seguimiento';
+ if(isStage){for(const value of new Set([row[field],...stages]))date.append(new Option(value||'Seleccionar',value));date.value=row[field];}
+ else date.type='date';
+ date.required=true;
+ button.textContent=isStage?'Guardar etapa':'Guardar fecha';notice.setAttribute('role','status');
+ let previous=row[field];
  form.onsubmit=async event=>{
   event.preventDefault();
   if(button.disabled)return;
@@ -23,14 +28,14 @@ function followupForm(row){
   try{
    const response=await fetch('/api/gestion-financiamiento?folio='+encodeURIComponent(folio),{
     method:'POST',headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({lender:row.Financiera,previous,date:value})
+    body:JSON.stringify({lender:row.Financiera,previous,...(isStage?{action:'stage',stage:value}:{date:value})})
    });
    if(response.status===401){location.replace('/firebase-login.html?next='+encodeURIComponent(location.pathname+location.search));throw Error('Inicia sesión en SOAC.');}
    const data=await response.json();
    if(!response.ok||!data.ok)throw Error(data.error||'No se confirmó la fecha.');
-   notice.textContent='✓ Fecha guardada · '+data.date;
+   notice.textContent=isStage?'✓ Etapa guardada':'✓ Fecha guardada · '+data.date;
    previous=data.display;
-   form.closest('article').querySelector('[data-followup]').textContent=previous;
+   form.closest('article').querySelector(isStage?'[data-stage]':'[data-followup]').textContent=previous;
   }catch(error){notice.textContent=error.message;}
   finally{button.disabled=false;}
  };
@@ -58,10 +63,14 @@ if(!folio||folio.length>200){
     const item=document.createElement('div'), dt=document.createElement('dt'), dd=document.createElement('dd');
     dt.textContent=key;dd.textContent=value||'Pendiente';
     if(key==='Fecha Próximo Seguimiento')dd.dataset.followup='';
+    if(key==='Estado Análisis')dd.dataset.stage='';
     item.append(dt,dd);list.append(item);
    }
    card.append(list);
-   if(row.Financiera&&data.cases.filter(item=>item.Financiera===row.Financiera).length===1)card.append(followupForm(row));
+   if(row.Financiera&&data.cases.filter(item=>item.Financiera===row.Financiera).length===1){
+    card.append(followupForm(row));
+    if(!row['Estado Análisis']||data.stages.includes(row['Estado Análisis']))card.append(followupForm(row,data.stages));
+   }
    el('entries').append(card);
   }
   el('status').textContent=data.cases.length?'Consulta de los estados registrados en Financiamiento.':'No hay seguimiento de Financiamiento con este folio exacto.';
