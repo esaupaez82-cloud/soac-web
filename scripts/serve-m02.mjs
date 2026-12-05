@@ -4,7 +4,7 @@ import {fileURLToPath} from 'node:url';
 import auth from '../api/auth.js';
 import m02 from '../api/m02.js';
 import caseTracking, {probeTracking} from '../api/case-tracking.js';
-import directionOverview, {readDirection} from '../api/direction-overview.js';
+import directionOverview, {readDirection, authorizeDirection} from '../api/direction-overview.js';
 import operationsReport, {readOperationsReport,summarizeOperations} from '../api/operations-report.js';
 import unitPreparation, {probePreparationUpdate} from '../api/unit-preparation.js';
 import casePayments, {probePaymentReceipt} from '../api/case-payments.js';
@@ -41,7 +41,17 @@ app.all('/api/reportes', operationsReport);
 app.get('/portal-soac.html', (_req,res)=>res.set('Cache-Control','no-store').sendFile(fileURLToPath(new URL('../public/portal-soac.html',import.meta.url))));
 app.get('/modulo-10.html', (_req,res)=>res.set('Cache-Control','no-store').sendFile(fileURLToPath(new URL('../public/reportes-soac.html',import.meta.url))));
 app.get('/api/direccion', directionOverview);
-app.get('/modulo-01.html', (_req,res)=>res.set('Cache-Control','no-store').sendFile(fileURLToPath(new URL('../public/direccion-soac.html',import.meta.url))));
+app.get(['/modulo-01.html','/direccion-soac.html'], async (req,res) => {
+  res.set('Cache-Control','private, no-store').set('Referrer-Policy','no-referrer');
+  try {
+    await authorizeDirection(req);
+  } catch (error) {
+    if (error.status === 401) return res.redirect(303, '/firebase-login.html?next=%2Fmodulo-01.html');
+    if (error.status === 403) return res.status(403).type('text').send('Tu cuenta no tiene acceso a Dirección.');
+    return res.status(503).type('text').send('Dirección no está disponible.');
+  }
+  return res.sendFile(fileURLToPath(new URL('../public/direccion-soac.html',import.meta.url)));
+});
 app.get('/soac-premium.css', (_req,res)=>res.set('Cache-Control','public, max-age=300').type('text/css').sendFile(fileURLToPath(new URL('../public/soac-premium.css',import.meta.url))));
 app.get('/soac-clasa.webp', (_req,res)=>res.set('Cache-Control','public, max-age=3600').type('image/webp').sendFile(fileURLToPath(new URL('../public/soac-clasa.webp',import.meta.url))));
 app.get('/api/seguimiento',caseTracking);
