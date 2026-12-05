@@ -20,17 +20,21 @@ async function readInventory() {
   });
   if (!Array.isArray(data.values) || !data.values.length) throw Error('Missing inventory data');
   const [headers, ...rows] = data.values;
-  cached = publicInventory(headers, rows);
+  cached = {
+    available: publicInventory(headers, rows),
+    authorized: publicInventory(headers, rows, { includeAuthorized: true })
+  };
   expires = Date.now() + 15000;
   return cached;
 }
 
-export default async function catalogInventory(_req, res) {
+export default async function catalogInventory(req, res) {
   res.set('Access-Control-Allow-Origin', 'https://automotriz-clasa-sitio-publico.vercel.app');
   res.set('Cache-Control', 'no-store');
   try {
     if (Date.now() >= expires) pending ??= readInventory().finally(() => { pending = undefined; });
-    const vehicles = pending ? await pending : cached;
+    const inventory = pending ? await pending : cached;
+    const vehicles = req.query?.vista === 'autorizados' ? inventory.authorized : inventory.available;
     res.json({vehicles});
   } catch {
     res.status(503).json({error: 'El inventario no está disponible en este momento.'});
