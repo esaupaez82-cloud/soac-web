@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="es-MX">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Recursos Humanos · SOAC</title>
+<link rel="stylesheet" href="/soac-premium.css">
+<style>
+body{margin:0;font:1rem system-ui,sans-serif;background:#f5f4f3;color:#202124}
+main{max-width:54rem;margin:auto;padding:clamp(1rem,4vw,2rem)}
+header,section{background:#fff;border:1px solid #e4e1df;border-radius:.9rem;padding:1rem;margin-bottom:1rem}
+header{border-top:4px solid #ad1026}
+button{font:inherit;font-weight:700;background:#ad1026;color:white;border:0;border-radius:.45rem;padding:.68rem 1rem}
+button:disabled{opacity:.6}
+li{padding:.4rem 0}
+</style>
+<main>
+<header><a href="/portal-soac.html">Módulos SOAC</a><h1>Recursos Humanos</h1></header>
+<section aria-labelledby="attendance-heading">
+<h2 id="attendance-heading">Mi asistencia</h2>
+<p id="notice" role="status">Consultando registros…</p>
+<button id="register" type="button" hidden></button>
+<ol id="events" aria-label="Entradas y salidas recientes"></ol>
+</section>
+</main>
+<script type="module">
+const button=document.getElementById('register');
+const notice=document.getElementById('notice');
+const list=document.getElementById('events');
+const formatter=new Intl.DateTimeFormat('es-MX',{timeZone:'America/Mexico_City',dateStyle:'medium',timeStyle:'short'});
+async function request(action){
+  const response=await fetch('/api/rh/asistencia', action ? {
+    method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action})
+  } : {cache:'no-store'});
+  const body=await response.json();
+  if(response.status===401) location.replace('/firebase-login.html?next=%2Fmodulo-11.html');
+  if(!response.ok)throw Error(body.error||'No se pudo consultar la asistencia.');
+  return body;
+}
+async function refresh(message){
+  button.hidden=true;
+  try{
+    const {events}=await request();
+    list.replaceChildren(...events.map(event=>{
+      const item=document.createElement('li');
+      item.textContent=(event.event_type==='entrada'?'Entrada':'Salida')+' · '+formatter.format(new Date(event.occurred_at));
+      return item;
+    }));
+    button.dataset.action=events[0]?.event_type==='entrada'?'salida':'entrada';
+    button.textContent='Registrar '+button.dataset.action;
+    button.hidden=false;
+    notice.textContent=message||(events.length?'Historial personal actualizado.':'Aún no hay registros de asistencia.');
+  }catch(error){notice.textContent=error.message;}
+}
+button.addEventListener('click',async()=>{
+  button.disabled=true;
+  try{
+    const {event}=await request(button.dataset.action);
+    await refresh(event.event_type==='entrada'?'Entrada registrada.':'Salida registrada.');
+  }catch(error){await refresh(error.message);}
+  finally{button.disabled=false;}
+});
+void refresh();
+</script>
+</html>
