@@ -1,5 +1,5 @@
 import {database,session} from '../lib/m02-providers.js';
-import {handleJson,failure} from '../lib/m02-session.js';
+import {handleJson,failure,requireDirection} from '../lib/m02-session.js';
 
 export async function readDirection(){
   const {rows}=await database.query(`
@@ -15,10 +15,18 @@ export async function readDirection(){
 
 export default function directionOverview(req,res){
   return handleJson(res,async()=>{
-    session.requireSetup();
-    const actor=await session.get(req);
+    await authorizeDirection(req);
     if(req.method!=='GET')throw failure(405,'Método no permitido.');
-    if(!actor.write)throw failure(403,'Tu cuenta no tiene acceso a Dirección.');
-    return {metrics:await readDirection()};
+    const metrics=await readDirection();
+    return {metrics, archiveUrl: directionArchiveUrl()};
   });
+}
+
+export function authorizeDirection(req) {
+  return requireDirection(session, process.env.SOAC_DIRECTION_UID, req);
+}
+
+function directionArchiveUrl() {
+  const url = process.env.SOAC_DIRECTION_IP_ARCHIVE_URL?.trim();
+  return /^https:\/\/drive\.google\.com\/drive\/folders\/[a-zA-Z0-9_-]+$/.test(url || '') ? url : null;
 }
