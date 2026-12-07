@@ -1,0 +1,15 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { assessUnit, buildNotice, operatorView } from '../src/m09/domain.js';
+const clean={"folio":"TEST-001","fuel":"SUFICIENTE","tires":{"DI":"CORRECTA","DD":"CORRECTA","TI":"CORRECTA","TD":"CORRECTA"},"equipment":{"refaccion_o_kit":"CORRECTO","gato":"CORRECTO","llave_ruedas":"CORRECTO","llave_principal":"CORRECTO"},"start":"CORRECTO","dashboard":"SIN_ALERTAS","wash":"TERMINADO","detail":"VERIFICADA","quality":"VERIFICADA"};
+const users=[{"id":"a","active":true,"operationalNotice":true},{"id":"b","active":true,"operationalNotice":true},{"id":"c","active":false,"operationalNotice":true},{"id":"d","active":true,"operationalNotice":false}];
+const event={"id":"TEST-E1","folio":"TEST-001","version":1,"type":"GPS","status":"PROGRAMADO","assignee":"a","privateCustomer":"DO NOT COPY"};
+test("unidad revisada es elegible, no autoriza salida",()=>assert.ok((()=>assessUnit(clean).eligibleForSupervisorReview===true)()));
+test("desconocidos no se interpretan como correctos",()=>assert.ok((()=>!assessUnit({folio:"TEST-X"}).eligibleForSupervisorReview)()));
+test("ponchadura y gasolina bloquean revisión",()=>assert.ok((()=>{const r=assessUnit({...clean,fuel:"URGENTE",tires:{...clean.tires,DI:"PONCHADA"}});return !r.eligibleForSupervisorReview&&r.alerts.some(a=>a.type==="LLANTA_INSEGURA"&&a.position==="DI")&&r.alerts.some(a=>a.type==="GASOLINA")})()));
+test("publicación y estética son independientes",()=>assert.ok((()=>{const r=assessUnit({...clean,publicationVerified:true,detail:"PENDIENTE"});return r.publication==="PUBLICADO_VERIFICADO"&&r.alerts.some(a=>a.type==="ESTETICA_PENDIENTE")})()));
+test("autorizado no equivale a publicado",()=>assert.ok((()=>assessUnit({...clean,publicationAuthorized:true}).publication==="PENDIENTE_VERIFICACION")()));
+test("aviso a todos los autorizados y orden al responsable",()=>assert.ok((()=>{const a=buildNotice(event,users);return a.length===2&&a.filter(x=>x.actionRequired).length===1&&a.find(x=>x.actionRequired).recipient==="a"&&!JSON.stringify(a).includes("DO NOT COPY")})()));
+test("reintento de evento tiene claves estables",()=>assert.ok((()=>JSON.stringify(buildNotice(event,users))===JSON.stringify(buildNotice(event,users)))()));
+test("cancelación no exige ejecutar",()=>assert.ok((()=>buildNotice({...event,status:"CANCELADO",version:2},users).every(x=>!x.actionRequired))()));
+test("empleado no accede a unidad ajena o a costo",()=>assert.ok((()=>{const r={...clean,assigneeId:"a",acquisitionCost:100};const v=operatorView(r,{id:"a",active:true,operate:true});return v&&!Object.hasOwn(v,"acquisitionCost")&&operatorView(r,{id:"b",active:true,operate:true})===null&&operatorView(r,{id:"a",active:false,operate:true})===null})()));

@@ -1,0 +1,15 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { dailyWashPlan } from '../src/m09/daily-wash.js';
+const unit={"folio":"TEST-001","presence":"EN_LOTE","assigneeId":"a","commercialStatus":"VENDIDO","publication":"NO_PUBLICAR"};
+const done={"folio":"TEST-001","id":"TEST-L","day":"2026-12-07","type":"LAVADO_DIARIO","status":"TERMINADA","quality":"VERIFICADA","completedAt":"2026-12-07T17:00:00Z","completedBy":"a"};
+test("vendido en lote también se lava",()=>assert.ok((()=>dailyWashPlan([unit],[],"2026-12-07",["a"])[0].proposeOrder)()));
+test("lavado anterior no satisface día actual",()=>assert.ok((()=>dailyWashPlan([unit],[{...done,day:"2026-12-06",completedAt:"2026-12-06T17:00:00Z"}],"2026-12-07",["a"])[0].state==="PENDIENTE")()));
+test("terminado y verificado hoy",()=>assert.ok((()=>dailyWashPlan([unit],[done],"2026-12-07",["a"])[0].state==="LAVADO_VERIFICADO")()));
+test("terminado sin calidad sigue pendiente",()=>assert.ok((()=>dailyWashPlan([unit],[{...done,quality:"PENDIENTE"}],"2026-12-07",["a"])[0].state==="PENDIENTE_VERIFICACION")()));
+test("empleado inactivo no recibe orden",()=>assert.ok((()=>dailyWashPlan([unit],[],"2026-12-07",[])[0].state==="SIN_RESPONSABLE")()));
+test("fuera del lote autorizado no se registra como lavado",()=>assert.ok((()=>dailyWashPlan([{...unit,presence:"FUERA_AUTORIZADO"}],[],"2026-12-07",["a"])[0].state==="FUERA_AUTORIZADO")()));
+test("presencia no confirmada se reporta",()=>assert.ok((()=>dailyWashPlan([{...unit,presence:"DESCONOCIDA"}],[],"2026-12-07",["a"])[0].state==="PRESENCIA_POR_CONFIRMAR")()));
+test("orden vigente no se duplica",()=>assert.ok((()=>!dailyWashPlan([unit],[{...done,status:"PENDIENTE"}],"2026-12-07",["a"])[0].proposeOrder)()));
+test("hora UTC de día distinto local no se valida",()=>assert.ok((()=>dailyWashPlan([unit],[{...done,completedAt:"2026-12-07T02:00:00Z"}],"2026-12-07",["a"])[0].state==="PENDIENTE_VERIFICACION")()));
+test("duplicidad de servicios requiere corrección",()=>assert.ok((()=>dailyWashPlan([unit],[done,{...done,id:"TEST-L2"}],"2026-12-07",["a"])[0].state==="REVISAR_DUPLICIDAD")()));

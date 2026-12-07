@@ -1,0 +1,14 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {projectOfficialRows,readOfficialM09} from '../src/m09/official-source.js';
+const inv=[["Folio Unidad","Vehículo","Precio Venta","Estado Comercial","Estado Operativo","Ubicación","Lavador Responsable","Publicar IA","Costo"],["TEST-A","Unidad A","100","DISPONIBLE","EN LOTE","Patio A","A","SI","SECRETO"],["TEST-B","Unidad B","200","VENDIDO","EN LOTE","Patio B","B","NO","SECRETO"]];
+const ser=[["Folio Servicio","Folio Unidad","Tipo Servicio","Responsable","Estado","Prioridad","Fecha Compromiso","Control Calidad","Costo Real"],["TEST-S","TEST-A","LAVADO","A","PENDIENTE","P3","","PENDIENTE","SECRETO"]];
+const roster=[{"id":"a","active":true,"officialName":"A"},{"id":"b","active":true,"officialName":"B"},{"id":"d","active":true,"officialName":"D"}];
+const principal={"id":"a","active":true,"operate":true};
+test("solo asignadas sin costos",async()=>assert.ok(await (()=>{const x=projectOfficialRows(inv,ser,principal,roster);return x.units.length===1&&!JSON.stringify(x).includes("SECRETO")&&x.units[0].publication==="AUTORIZADO_NO_VERIFICADO"})()));
+test("supervisor incluye vendidos",async()=>assert.ok(await (()=>projectOfficialRows(inv,ser,{id:"d",active:true,supervise:true},roster).units.length===2)()));
+test("baja rechazada",async()=>assert.ok(await (()=>{try{projectOfficialRows(inv,ser,{...principal,active:false},roster);return false}catch(e){return e.message==="ACCESO_DENEGADO"}})()));
+test("esquema inválido rechazado",async()=>assert.ok(await (()=>{try{projectOfficialRows([["Folio"]],ser,principal,roster);return false}catch(e){return e.message.startsWith("ESQUEMA_NO_VERIFICADO")}})()));
+test("folio duplicado rechazado",async()=>assert.ok(await (()=>{try{projectOfficialRows([...inv,inv[1]],ser,principal,roster);return false}catch(e){return e.message==="FOLIO_DUPLICADO"}})()));
+test("consulta canónica y token privado",async()=>assert.ok(await (async()=>{let called=false;const x=await readOfficialM09({request:{},authenticate:async()=>principal,getRoster:async()=>roster,getGoogleAccessToken:async()=>"SYNTHETIC_TOKEN",fetchImpl:async(url,opt)=>{called=url.includes("1X-qOPULagTNcsT0rdA8Lp6Whm0qfcnvZ6sfmIv-zwLI")&&opt.headers.Authorization==="Bearer SYNTHETIC_TOKEN";return {ok:true,json:async()=>({valueRanges:[{values:inv},{values:ser}]})}}});return called&&x.units.length===1&&!JSON.stringify(x).includes("SYNTHETIC_TOKEN")&&x.writeEnabled===false})()));
+test("sin sesión no consulta fuentes",async()=>assert.ok(await (async()=>{let called=false;try{await readOfficialM09({request:{},authenticate:async()=>null,getRoster:async()=>{called=true},getGoogleAccessToken:async()=>{called=true},fetchImpl:async()=>{called=true}});return false}catch(e){return !called&&e.message==="ACCESO_DENEGADO"}})()));
