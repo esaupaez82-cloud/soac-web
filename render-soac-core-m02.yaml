@@ -10,6 +10,7 @@ services:
     plan: free
     buildCommand: npm ci --omit=dev
     startCommand: npm start
+    staticPublishPath: ''
     autoDeployTrigger: off
     envVars:
       - key: DATABASE_URL
