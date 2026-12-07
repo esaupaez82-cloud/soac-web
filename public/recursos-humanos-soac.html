@@ -15,8 +15,8 @@ button:disabled{opacity:.6}
 li{padding:.4rem 0}
 </style>
 <main>
-<header><a href="/portal-soac.html">Módulos SOAC</a><h1>Recursos Humanos</h1></header>
-<section aria-labelledby="attendance-heading">
+<header><a href="/portal-soac.html">Módulos SOAC</a><h1>M11 — Recursos Humanos</h1><p role="status" style="font-weight:800;color:#ad1026">EN CONSTRUCCIÓN</p><p>Este módulo permanece en desarrollo hasta completar y verificar las altas, bajas, accesos individuales, expedientes y asistencia del personal. Las operaciones no certificadas aún no están habilitadas.</p></header>
+<section aria-labelledby="attendance-heading" hidden>
 <h2 id="attendance-heading">Mi asistencia</h2>
 <p id="notice" role="status">Consultando registros…</p>
 <button id="register" type="button" hidden></button>
@@ -60,6 +60,7 @@ button.addEventListener('click',async()=>{
   }catch(error){await refresh(error.message);}
   finally{button.disabled=false;}
 });
-void refresh();
+// Mantener la interfaz operativa deshabilitada hasta aceptación integral M11.
+// void refresh();
 </script>
 </html>
