@@ -47,3 +47,24 @@ app.get('/',(_q,r)=>r.send('<!doctype html><html><head><meta charset="utf-8"><me
 init().catch((err)=>{console.error('SOAC Core DB initialization failed; HTTP diagnostic service remains available:',err?.code||'DB_INIT_ERROR');}).finally(()=>app.listen(process.env.PORT||10000,()=>console.log('SOAC Core online')));
 
 import {installRecovery} from './recovery.js';installRecovery(app,pool);
+
+// TEMPORARY READ-ONLY PROBE: Official M02 PostgreSQL, using the existing secret.
+// This never logs credentials, modifies data, or changes the active database.
+async function probeOfficialM02ReadOnly() {
+ const existing=process.env.DATABASE_URL;
+ if(!existing){console.error('SOAC_M02_PROBE: NO_EXISTING_DB_URL');return;}
+ let testPool;
+ try {
+   const candidate=new URL(existing);
+   if(!['postgres:','postgresql:'].includes(candidate.protocol))throw Object.assign(new Error('unsupported'),{code:'BAD_SCHEME'});
+   candidate.hostname='dpg-dc3vd7t6e07s73dngc2g-a';
+   candidate.pathname='/soac_m02_oficial';
+   const url=candidate.toString();
+   testPool=new Pool({connectionString:url,ssl:{rejectUnauthorized:false},connectionTimeoutMillis:6000,max:1});
+   const result=await testPool.query("select current_database() = 'soac_m02_oficial' as correct_database, to_regclass('public.soac_contacts') is not null as core_contacts_table");
+   console.log('SOAC_M02_PROBE: '+JSON.stringify({connected:true,correctDatabase:result.rows[0]?.correct_database===true,hasCoreContactsTable:result.rows[0]?.core_contacts_table===true}));
+ }catch(e){console.error('SOAC_M02_PROBE: '+(e?.code||'CONNECT_FAILED'))}
+ finally{if(testPool)await testPool.end().catch(()=>{});}
+}
+probeOfficialM02ReadOnly();
+
