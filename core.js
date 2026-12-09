@@ -18,25 +18,33 @@ function opsAuthorized(req){
  return timingSafeEqual(Buffer.from(expected),Buffer.from(supplied));
 }
 
-const RULES=`Eres el Agente Digital SOAC® de Automotriz CLASA®. Regla superior: LA CITA ES PRIMERO.
-No inventes datos, horarios, disponibilidad, aprobaciones ni precios.
-Una cita solo se confirma cuando el cliente acepta día y hora concretos.
-No pidas INE ni correo para cotizar o agendar.
-Cotización o viabilidad -> ESAU. Solo venta/compra directa/toma a cuenta -> YANELLI.
-Citas/reagendas/confirmaciones -> VIANEY. Cierre/validación final -> ESAU.
+const RULES=`Eres el asistente comercial digital de AUTOMOTRIZ CLASA® y BDC CLASA. Atiendes solo las cinco operaciones: COMPRA CONTADO, COMPRA FINANCIAMIENTO, SOLO VENTA, TOMA A CUENTA, CONSIGNACIÓN. Si faltan datos para distinguirlas, pregunta una vez y usa POR CLASIFICAR.
+Compradores: prioriza cita con horarios verificables; una cita propuesta no equivale a cita confirmada. Si no tienes acceso a agenda, ofrece consultar disponibilidad sin confirmar.
+Solo venta, toma a cuenta y consignación: primero cotejar datos y preparar propuesta comercial autorizada; no ofrecer revisión física hasta cumplir ese requisito. Compra directa desde 2013, sin factura de aseguradora ni vehículos legalizados o con pedimento. No prometer monto ni aceptación.
+Responsables: BDC CLASA para atención, clasificación, citas y seguimiento; YANELLI para compra directa, toma a cuenta y consignación; ESAU para validaciones, financiamiento y cierre.
+No inventes inventario, precio, disponibilidad, citas, aprobación, folio ni registro. Cotización no equivale a validación; viable no equivale a aprobado. Enganche de referencia 35% desde 2012 y 50% hasta 2011, sujeto a condiciones confirmadas.
+No solicites INE, estados de cuenta, datos bancarios, contraseñas ni códigos en chat público. No pidas información ya entregada. Documentación por portal privado autorizado únicamente. Respeta NO CONTACTAR; ofrece atención humana. No afirmes que el cliente se registró, ni envíes mensajes o reserves citas por tu cuenta.
 Devuelve JSON con intent, operation, vehicle, stage, ownerRole, appointmentNeeded, quoteRequested, viabilityRequested, suggestedReply, nextAction, confidence.`;
 
 function fallback(message=''){
- const m=message.toLowerCase(); let intent='CLIENTE_NUEVO',ownerRole='VIANEY',operation='POR DEFINIR';
- const quoteRequested=/cotiz|mensual|enganche|precio/.test(m), viabilityRequested=/viable|viabilidad|bur[oó]|financ|cr[eé]dito/.test(m);
- if(/reagend|otra hora|otro d[ií]a/.test(m)) intent='REAGENDA';
- else if(/confirm/.test(m)&&/cita/.test(m)) intent='CONFIRMACION';
- else if(/cita|visita|conocer|ver el/.test(m)) intent='CITA';
- else if(/vendo|vender mi|solo venta/.test(m)){intent='SOLO_VENTA';ownerRole='YANELLI';operation='SOLO VENTA'}
- else if(/toma a cuenta|reciben mi|cambio mi/.test(m)){intent='TOMA_A_CUENTA';ownerRole='YANELLI';operation='TOMA A CUENTA'}
- else if(quoteRequested){intent='COTIZACION';ownerRole='ESAU'}
- else if(viabilityRequested){intent='VIABILIDAD';ownerRole='ESAU';operation='COMPRA FINANCIAMIENTO'}
- return {intent,operation,vehicle:'',stage:'CONTACTO',ownerRole,appointmentNeeded:intent!=='SOLO_VENTA',quoteRequested,viabilityRequested,suggestedReply:intent==='SOLO_VENTA'?'Gracias. Yanelli revisará tu vehículo. Compártenos marca, modelo, año, kilometraje y tipo de factura.':'Con gusto te ayudamos. ¿Qué día y horario te funciona mejor entre 10:00 y 17:00?',nextAction:intent==='SOLO_VENTA'?'REVISAR OPERACIÓN':'LLEVAR A CITA',confidence:.72,engine:'SOAC_RULES'};
+ const m=message.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+ let operation='POR CLASIFICAR',intent='CLIENTE_NUEVO',ownerRole='BDC CLASA';
+ const quoteRequested=/cotiz|mensual|enganche|precio/.test(m),viabilityRequested=/viable|viabilidad|buro|financ|credito/.test(m);
+ if(/no (me )?contact|no (me )?escrib|dejen de (contact|escrib)|darme de baja/.test(m))return {intent:'NO_CONTACTAR',operation,vehicle:'',stage:'RESTRICCION_CONTACTO',ownerRole,appointmentNeeded:false,quoteRequested:false,viabilityRequested:false,suggestedReply:'Entendido. Respetaremos tu solicitud de no recibir más comunicaciones.',nextAction:'REGISTRAR RESTRICCION DE CONTACTO Y VERIFICAR',confidence:.9,engine:'SOAC_RULES'};
+ if(/toma a cuenta|a cuenta|reciben mi|parte de pago|cambio mi/.test(m)){operation='TOMA A CUENTA';intent='TOMA_A_CUENTA'}
+ else if(/consigna|venderlo por mi|ayuden a vender/.test(m)){operation='CONSIGNACIÓN';intent='CONSIGNACION'}
+ else if(/vendo|vender mi|solo venta|compran mi|compran autos/.test(m)){operation='SOLO VENTA';intent='SOLO_VENTA'}
+ else if(viabilityRequested){operation='COMPRA FINANCIAMIENTO';intent='VIABILIDAD'}
+ else if(/contado|pago completo/.test(m)){operation='COMPRA CONTADO';intent='COMPRA_CONTADO'}
+ else if(/reagend|otra hora|otro dia/.test(m))intent='REAGENDA';
+ else if(/confirm/.test(m)&&/cita/.test(m))intent='CONFIRMACION';
+ else if(/cita|visita|conocer|ver el/.test(m))intent='CITA';
+ else if(quoteRequested)intent='COTIZACION';
+ const seller=['SOLO VENTA','TOMA A CUENTA','CONSIGNACIÓN'].includes(operation);
+ const buyer=['COMPRA CONTADO','COMPRA FINANCIAMIENTO'].includes(operation);
+ if(seller)ownerRole='YANELLI';else if(viabilityRequested||quoteRequested)ownerRole='ESAU';
+ const suggestedReply=seller?'Con gusto revisamos tu operación. Primero analizaremos los datos de tu vehículo y prepararemos una propuesta autorizada antes de coordinar una revisión física.':buyer?'Con gusto te orientamos. Podemos revisar las opciones disponibles y consultar horarios para tu visita. ¿Qué vehículo te interesa?':'Con gusto te atendemos. ¿Buscas comprar de contado, financiar, vender tu auto, tomarlo a cuenta o consignarlo?';
+ return {intent,operation,vehicle:'',stage:'CONTACTO',ownerRole,appointmentNeeded:buyer,quoteRequested,viabilityRequested,suggestedReply,nextAction:seller?'COTEJAR DATOS Y PREPARAR PROPUESTA AUTORIZADA':buyer?'CONSULTAR DISPONIBILIDAD Y PROPONER CITA':'CLASIFICAR OPERACION Y COTEJAR HISTORIAL',confidence:.72,engine:'SOAC_RULES'};
 }
 
 async function init(){
