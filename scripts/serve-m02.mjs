@@ -17,7 +17,7 @@ import inventoryAdmin, {inventoryWriteAvailable,probeInventoryRegistration} from
 import {generateDraft} from '../lib/m02-drafts.js';
 import {database} from '../lib/m02-providers.js';
 import {readReconciliation} from '../lib/m02-reconciliation.js';
-import {recoverVerified,previewUnidentified} from '../lib/m02-recovery-once.js';
+import {recoverVerified,previewUnidentified,syncApprovedRouting} from '../lib/m02-recovery-once.js';
 
 const app = express();
 app.disable('x-powered-by');
@@ -115,6 +115,11 @@ if (process.env.RENDER === 'true' && process.env.SOAC_M02_RUN_IMPORT === 'true')
       console.log('M02 import result could not be verified');
     }
   });
+}
+
+if (process.env.RENDER === 'true' && process.env.SOAC_M02_SYNC_ROUTING_ONCE === '401:400:11') {
+  void syncApprovedRouting(database).then(result=>console.log('M02 approved routing sync: '+JSON.stringify(result)))
+    .catch(error=>console.log('M02 approved routing sync: '+error.message));
 }
 
 async function checkFirebaseAdmin() {
