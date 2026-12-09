@@ -3,12 +3,11 @@
 const ops={
  contado:['Compra de contado','Encuentra tu próximo auto','Elige un seminuevo. Confirmaremos disponibilidad y podrás consultar nuestra agenda.'],
  financiamiento:['Financiamiento automotriz','Estrena una nueva historia','Enganche de referencia desde 35% para modelos 2012 en adelante; 50% hasta 2011. Sujeto a evaluación. Seguro, GPS y comisión se cotizan por separado. No necesitas aprobación ni documentos para solicitar una cita.'],
- venta:['Vende tu automóvil','Solicita una propuesta','En compra directa evaluamos modelos 2013 en adelante, sin factura de seguro, legalización ni pedimento. Primero se prepara una propuesta autorizada; la revisión física se organiza después de aceptarla.'],
- toma:['Toma a cuenta','Cambia tu auto por otro','Evaluaremos tu vehículo y el auto CLASA que elijas. Primero se autoriza una propuesta y después se organiza la revisión física.'],
- consignacion:['Consignación','Te ayudamos a venderlo','Comisión de venta 7% y revisión vehicular y documental $1,500 según política vigente y contrato. Primero se autoriza la propuesta.']
+ venta:['Vende tu automóvil','Solicita una propuesta','Evaluamos la compra directa de modelos 2013 en adelante, sin factura de seguro, legalización ni pedimento. Primero se analiza tu automóvil y se prepara una propuesta autorizada. La revisión física se organiza después de aceptarla.'],
+ toma:['Toma a cuenta','Cambia tu auto por otro','Evaluaremos tu vehículo y el auto CLASA que elijas. Primero se autoriza una propuesta y después se organiza la revisión física.']
 };
 const seller=['own','year','km','invoice','condition','expected'];
-const routes={contado:['explain','catalog','visit','summary'],financiamiento:['explain','catalog','visit','deposit','term','profile','summary'],venta:['explain',...seller,'summary'],toma:['explain','catalog',...seller,'payment','summary'],consignacion:['explain',...seller,'summary']};
+const routes={contado:['explain','catalog','visit','summary'],financiamiento:['explain','catalog','visit','deposit','term','profile','summary'],venta:['explain',...seller,'summary'],toma:['explain','catalog',...seller,'payment','summary']};
 const buyer=k=>k==='contado'||k==='financiamiento';
 const down=(p,y)=>Math.round(p*(y>=2012?.35:.5));
 const norm=s=>String(s??'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase().trim();
