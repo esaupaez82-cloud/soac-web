@@ -16,6 +16,7 @@ import catalogInventory from '../api/catalog-inventory.js';
 import inventoryAdmin, {inventoryWriteAvailable,probeInventoryRegistration} from '../api/inventory-admin.js';
 import {generateDraft} from '../lib/m02-drafts.js';
 import {database} from '../lib/m02-providers.js';
+import {readReconciliation} from '../lib/m02-reconciliation.js';
 
 const app = express();
 app.disable('x-powered-by');
@@ -80,6 +81,13 @@ async function checkPrivateDatabase() {
   }
 }
 if (process.env.RENDER === 'true') void checkPrivateDatabase();
+
+// Internal aggregate-only probe: no customer details and no writes.
+if (process.env.RENDER === 'true') {
+  void readReconciliation(database)
+    .then(result => console.log('M02 canonical reconciliation: ' + JSON.stringify(result)))
+    .catch(() => console.log('M02 canonical reconciliation: unavailable'));
+}
 
 if (process.env.RENDER === 'true' && process.env.SOAC_M02_RUN_IMPORT === 'true') {
   const script = fileURLToPath(new URL('./import-m02-official.mjs', import.meta.url));
