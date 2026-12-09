@@ -9,7 +9,7 @@ export function matchCalendarEvent(event,rows){
  const matching=rows.filter(r=>email(r[18])&&guestEmails.includes(email(r[18])));
  const unique=matching.length===1&&guestEmails.length===1;
  const valid=event.status==='confirmed'&&!!event.start?.dateTime&&!!event.end?.dateTime&&!!event.id;
- const record=unique?matching[0]:null;
+ const record=unique&&String(matching[0][10]??'').trim()?matching[0]:null;
  return {id:String(event.id??''),start:event.start?.dateTime??'',end:event.end?.dateTime??'',title:String(event.summary??'Cita sin título').slice(0,180),status:valid?'EVENTO CONFIRMADO EN GOOGLE':event.status==='tentative'?'TENTATIVO':'REVISAR EVENTO',link:record&&valid?{folio:String(record[10]??''),restricted:blocked(record)}:null,review:matching.length>1||guestEmails.length>1?'COINCIDENCIA AMBIGUA':record?'COINCIDENCIA POR CORREO; COTEJAR IDENTIDAD':'SIN FICHA IDENTIFICADA'};
 }
 export async function readLiveCalendar(pool=database,env=process.env,now=new Date()){
@@ -17,11 +17,11 @@ export async function readLiveCalendar(pool=database,env=process.env,now=new Dat
  const client=await new GoogleAuth({credentials:JSON.parse(env.SOAC_M02_IMPORT_GOOGLE_JSON),scopes:['https://www.googleapis.com/auth/calendar.readonly']}).getClient();
  const end=new Date(now.getTime()+14*86400000);
  const query={timeMin:now.toISOString(),timeMax:end.toISOString(),singleEvents:true,orderBy:'startTime',showDeleted:false,maxResults:250,fields:'items(id,status,summary,start,end,attendees(email,self,organizer,resource,responseStatus)),nextPageToken'};
- let items=[],pageToken;
+ let items=[],pageToken;const seenPages=new Set();
  do{
   const {data}=await client.request({url:'https://www.googleapis.com/calendar/v3/calendars/'+encodeURIComponent(calendar)+'/events',params:{...query,...(pageToken?{pageToken}:{})},timeout:10000});
   if(!Array.isArray(data?.items))throw failure(503,'Agenda sin respuesta verificable.');
-  items.push(...data.items);pageToken=data.nextPageToken;
+  items.push(...data.items);pageToken=data.nextPageToken;if(pageToken){if(seenPages.has(pageToken)||seenPages.size>=10)throw failure(503,'Agenda requiere revisión de paginación.');seenPages.add(pageToken);}
   if(items.length>1000||pageToken&&items.length===0)throw failure(503,'Agenda requiere revisión de paginación.');
  }while(pageToken);
  const {rows}=await pool.query('SELECT values_json FROM soac_m02.fichas ORDER BY id');
