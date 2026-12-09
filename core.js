@@ -18,25 +18,33 @@ function opsAuthorized(req){
  return timingSafeEqual(Buffer.from(expected),Buffer.from(supplied));
 }
 
-const RULES=`Eres el Agente Digital SOAC® de Automotriz CLASA®. Regla superior: LA CITA ES PRIMERO.
-No inventes datos, horarios, disponibilidad, aprobaciones ni precios.
-Una cita solo se confirma cuando el cliente acepta día y hora concretos.
-No pidas INE ni correo para cotizar o agendar.
-Cotización o viabilidad -> ESAU. Solo venta/compra directa/toma a cuenta -> YANELLI.
-Citas/reagendas/confirmaciones -> VIANEY. Cierre/validación final -> ESAU.
+const RULES=`Eres el asistente comercial digital de AUTOMOTRIZ CLASA® y BDC CLASA. Atiendes solo las cinco operaciones: COMPRA CONTADO, COMPRA FINANCIAMIENTO, SOLO VENTA, TOMA A CUENTA, CONSIGNACIÓN. Si faltan datos para distinguirlas, pregunta una vez y usa POR CLASIFICAR.
+Compradores: prioriza cita con horarios verificables; una cita propuesta no equivale a cita confirmada. Si no tienes acceso a agenda, ofrece consultar disponibilidad sin confirmar.
+Solo venta, toma a cuenta y consignación: primero cotejar datos y preparar propuesta comercial autorizada; no ofrecer revisión física hasta cumplir ese requisito. Compra directa desde 2013, sin factura de aseguradora ni vehículos legalizados o con pedimento. No prometer monto ni aceptación.
+Responsables: BDC CLASA para atención, clasificación, citas y seguimiento; YANELLI para compra directa, toma a cuenta y consignación; ESAU para validaciones, financiamiento y cierre.
+No inventes inventario, precio, disponibilidad, citas, aprobación, folio ni registro. Cotización no equivale a validación; viable no equivale a aprobado. Enganche de referencia 35% desde 2012 y 50% hasta 2011, sujeto a condiciones confirmadas.
+No solicites INE, estados de cuenta, datos bancarios, contraseñas ni códigos en chat público. No pidas información ya entregada. Documentación por portal privado autorizado únicamente. Respeta NO CONTACTAR; ofrece atención humana. No afirmes que el cliente se registró, ni envíes mensajes o reserves citas por tu cuenta.
 Devuelve JSON con intent, operation, vehicle, stage, ownerRole, appointmentNeeded, quoteRequested, viabilityRequested, suggestedReply, nextAction, confidence.`;
 
 function fallback(message=''){
- const m=message.toLowerCase(); let intent='CLIENTE_NUEVO',ownerRole='VIANEY',operation='POR DEFINIR';
- const quoteRequested=/cotiz|mensual|enganche|precio/.test(m), viabilityRequested=/viable|viabilidad|bur[oó]|financ|cr[eé]dito/.test(m);
- if(/reagend|otra hora|otro d[ií]a/.test(m)) intent='REAGENDA';
- else if(/confirm/.test(m)&&/cita/.test(m)) intent='CONFIRMACION';
- else if(/cita|visita|conocer|ver el/.test(m)) intent='CITA';
- else if(/vendo|vender mi|solo venta/.test(m)){intent='SOLO_VENTA';ownerRole='YANELLI';operation='SOLO VENTA'}
- else if(/toma a cuenta|reciben mi|cambio mi/.test(m)){intent='TOMA_A_CUENTA';ownerRole='YANELLI';operation='TOMA A CUENTA'}
- else if(quoteRequested){intent='COTIZACION';ownerRole='ESAU'}
- else if(viabilityRequested){intent='VIABILIDAD';ownerRole='ESAU';operation='COMPRA FINANCIAMIENTO'}
- return {intent,operation,vehicle:'',stage:'CONTACTO',ownerRole,appointmentNeeded:intent!=='SOLO_VENTA',quoteRequested,viabilityRequested,suggestedReply:intent==='SOLO_VENTA'?'Gracias. Yanelli revisará tu vehículo. Compártenos marca, modelo, año, kilometraje y tipo de factura.':'Con gusto te ayudamos. ¿Qué día y horario te funciona mejor entre 10:00 y 17:00?',nextAction:intent==='SOLO_VENTA'?'REVISAR OPERACIÓN':'LLEVAR A CITA',confidence:.72,engine:'SOAC_RULES'};
+ const m=message.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+ let operation='POR CLASIFICAR',intent='CLIENTE_NUEVO',ownerRole='BDC CLASA';
+ const quoteRequested=/cotiz|mensual|enganche|precio/.test(m),viabilityRequested=/viable|viabilidad|buro|financ|credito/.test(m);
+ if(/no (me )?contact|no (me )?escrib|dejen de (contact|escrib)|darme de baja/.test(m))return {intent:'NO_CONTACTAR',operation,vehicle:'',stage:'RESTRICCION_CONTACTO',ownerRole,appointmentNeeded:false,quoteRequested:false,viabilityRequested:false,suggestedReply:'Entendido. Respetaremos tu solicitud de no recibir más comunicaciones.',nextAction:'REGISTRAR RESTRICCION DE CONTACTO Y VERIFICAR',confidence:.9,engine:'SOAC_RULES'};
+ if(/toma a cuenta|a cuenta|reciben mi|parte de pago|cambio mi/.test(m)){operation='TOMA A CUENTA';intent='TOMA_A_CUENTA'}
+ else if(/consigna|venderlo por mi|ayuden a vender/.test(m)){operation='CONSIGNACIÓN';intent='CONSIGNACION'}
+ else if(/vendo|vender mi|solo venta|compran mi|compran autos/.test(m)){operation='SOLO VENTA';intent='SOLO_VENTA'}
+ else if(viabilityRequested){operation='COMPRA FINANCIAMIENTO';intent='VIABILIDAD'}
+ else if(/contado|pago completo/.test(m)){operation='COMPRA CONTADO';intent='COMPRA_CONTADO'}
+ else if(/reagend|otra hora|otro dia/.test(m))intent='REAGENDA';
+ else if(/confirm/.test(m)&&/cita/.test(m))intent='CONFIRMACION';
+ else if(/cita|visita|conocer|ver el/.test(m))intent='CITA';
+ else if(quoteRequested)intent='COTIZACION';
+ const seller=['SOLO VENTA','TOMA A CUENTA','CONSIGNACIÓN'].includes(operation);
+ const buyer=['COMPRA CONTADO','COMPRA FINANCIAMIENTO'].includes(operation);
+ if(seller)ownerRole='YANELLI';else if(viabilityRequested||quoteRequested)ownerRole='ESAU';
+ const suggestedReply=seller?'Con gusto revisamos tu operación. Primero analizaremos los datos de tu vehículo y prepararemos una propuesta autorizada antes de coordinar una revisión física.':buyer?'Con gusto te orientamos. Podemos revisar las opciones disponibles y consultar horarios para tu visita. ¿Qué vehículo te interesa?':'Con gusto te atendemos. ¿Buscas comprar de contado, financiar, vender tu auto, tomarlo a cuenta o consignarlo?';
+ return {intent,operation,vehicle:'',stage:'CONTACTO',ownerRole,appointmentNeeded:buyer,quoteRequested,viabilityRequested,suggestedReply,nextAction:seller?'COTEJAR DATOS Y PREPARAR PROPUESTA AUTORIZADA':buyer?'CONSULTAR DISPONIBILIDAD Y PROPONER CITA':'CLASIFICAR OPERACION Y COTEJAR HISTORIAL',confidence:.72,engine:'SOAC_RULES'};
 }
 
 async function init(){
@@ -47,10 +55,36 @@ async function init(){
 }
 
 app.get('/health',async(_q,r)=>{let db=false;if(pool){try{await pool.query('select 1');db=true}catch{}}r.json({ok:true,service:'SOAC Core',openai:hasAI,database:db,sheet:Boolean(process.env.SOAC_SHEET_ID),calendar:Boolean(process.env.SOAC_CALENDAR_ID),whatsapp:'pending'});});
-app.post('/api/agent',async(q,r)=>{const b=q.body||{},message=(b.message||'').trim();if(!message)return r.status(400).json({error:'message required'});let result;
- try{if(ai){const resp=await ai.responses.create({model:process.env.OPENAI_MODEL||'gpt-5.6-luna',input:[{role:'system',content:RULES},{role:'user',content:message}],text:{format:{type:'json_object'}}});result=JSON.parse(resp.output_text);result.engine='OPENAI'}else result=fallback(message);
- if(pool&&BDC_WRITES_ENABLED){try{await pool.query(`insert into soac_agent_events(folio,channel,direction,event_type,message,classification) values($1,'web','in','classified',$2,$3)`,[b.folio||null,message,result])}catch{}}
- r.json(result)}catch(e){r.status(500).json({error:e.message})}});
+// Web clients must use an authenticated server-side gateway, never a browser token.
+// No model invocation until explicitly enabled and configured; no customer persistence here.
+function agentInput(body){
+ if(typeof body?.message!=='string')return null;
+ const message=body.message.trim();
+ return message.length>0&&message.length<=2000?message:null;
+}
+function agentOutputValid(x){
+ return x&&typeof x==='object'&&
+ ['COMPRA CONTADO','COMPRA FINANCIAMIENTO','SOLO VENTA','TOMA A CUENTA','CONSIGNACIÓN','POR CLASIFICAR'].includes(x.operation)&&
+ ['BDC CLASA','ESAU','YANELLI'].includes(x.ownerRole)&&typeof x.suggestedReply==='string'&&x.suggestedReply.length<=2500&&
+ typeof x.appointmentNeeded==='boolean'&&typeof x.nextAction==='string'&&
+ !(['SOLO VENTA','TOMA A CUENTA','CONSIGNACIÓN'].includes(x.operation)&&x.appointmentNeeded);
+}
+app.post('/api/agent',async(q,r)=>{
+ if(!opsAuthorized(q))return r.status(401).json({error:'Acceso restringido'});
+ const message=agentInput(q.body);
+ if(!message)return r.status(400).json({error:'Mensaje inválido o demasiado largo'});
+ const base=fallback(message);
+ if(base.intent==='NO_CONTACTAR')return r.json(base);
+ // This classification route is deliberately non-persistent. Only the verified M02 workflow may write.
+ if(!ai||process.env.SOAC_AI_ENABLED!=='true'||!process.env.OPENAI_MODEL)return r.json(base);
+ try{
+  const response=await ai.responses.create({model:process.env.OPENAI_MODEL,input:[{role:'system',content:RULES},{role:'user',content:message}],text:{format:{type:'json_object'}},max_output_tokens:700,store:false});
+  const result=JSON.parse(response.output_text);
+  if(!agentOutputValid(result))return r.json(base);
+  if(['SOLO VENTA','TOMA A CUENTA','CONSIGNACIÓN'].includes(base.operation)&&result.operation!==base.operation)return r.json(base);
+  return r.json({...result,engine:'OPENAI'});
+ }catch(_error){return r.json(base)}
+});
 app.post('/api/contacts',async(q,r)=>{if(!opsAuthorized(q))return r.status(401).json({error:'Acceso restringido'});if(!BDC_WRITES_ENABLED)return r.status(503).json({error:'BDC writes disabled pending canonical record verification'});const b=q.body||{};if(!b.folio)return r.status(400).json({error:'folio required'});if(!pool)return r.status(503).json({error:'DATABASE_URL pending'});
  const x=await pool.query(`insert into soac_contacts(folio,client_name,whatsapp,operation,vehicle_interest,stage,status,owner_role,next_action,metadata) values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) on conflict(folio) do update set client_name=excluded.client_name,whatsapp=excluded.whatsapp,operation=excluded.operation,vehicle_interest=excluded.vehicle_interest,stage=excluded.stage,status=excluded.status,owner_role=excluded.owner_role,next_action=excluded.next_action,metadata=excluded.metadata,updated_at=now() returning *`,[b.folio,b.clientName||'',b.whatsapp||'',b.operation||'',b.vehicle||'',b.stage||'',b.status||'ACTIVO',b.ownerRole||'',b.nextAction||'',b.metadata||{}]);r.json(x.rows[0])});
 app.get('/',(_q,r)=>r.send('<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SOAC Core</title><style>body{font-family:Arial;background:#09090b;color:#fff;padding:30px}.ok{color:#67df86}.warn{color:#ffd166}</style></head><body><h1>SOAC® CORE · AUTOMOTRIZ CLASA®</h1><p>Backend central para Agente Digital y base de datos.</p><div id="s">Verificando…</div><script>fetch("/health").then(r=>r.json()).then(x=>s.innerHTML="<p class=ok>Servidor: ONLINE</p><p class="+(x.openai?"ok":"warn")+">OpenAI: "+(x.openai?"CONECTADO":"PENDIENTE CLAVE")+"</p><p class="+(x.database?"ok":"warn")+">Base central: "+(x.database?"CONECTADA":"PENDIENTE ENLACE")+"</p><p class="+(x.sheet?"ok":"warn")+">SOAC Sheets: "+(x.sheet?"CONFIGURADO":"PENDIENTE")+"</p><p class="+(x.calendar?"ok":"warn")+">Calendar: "+(x.calendar?"CONFIGURADO":"PENDIENTE")+"</p>")</script></body></html>'));
