@@ -55,10 +55,36 @@ async function init(){
 }
 
 app.get('/health',async(_q,r)=>{let db=false;if(pool){try{await pool.query('select 1');db=true}catch{}}r.json({ok:true,service:'SOAC Core',openai:hasAI,database:db,sheet:Boolean(process.env.SOAC_SHEET_ID),calendar:Boolean(process.env.SOAC_CALENDAR_ID),whatsapp:'pending'});});
-app.post('/api/agent',async(q,r)=>{const b=q.body||{},message=(b.message||'').trim();if(!message)return r.status(400).json({error:'message required'});let result;
- try{if(ai){const resp=await ai.responses.create({model:process.env.OPENAI_MODEL||'gpt-5.6-luna',input:[{role:'system',content:RULES},{role:'user',content:message}],text:{format:{type:'json_object'}}});result=JSON.parse(resp.output_text);result.engine='OPENAI'}else result=fallback(message);
- if(pool&&BDC_WRITES_ENABLED){try{await pool.query(`insert into soac_agent_events(folio,channel,direction,event_type,message,classification) values($1,'web','in','classified',$2,$3)`,[b.folio||null,message,result])}catch{}}
- r.json(result)}catch(e){r.status(500).json({error:e.message})}});
+// Web clients must use an authenticated server-side gateway, never a browser token.
+// No model invocation until explicitly enabled and configured; no customer persistence here.
+function agentInput(body){
+ if(typeof body?.message!=='string')return null;
+ const message=body.message.trim();
+ return message.length>0&&message.length<=2000?message:null;
+}
+function agentOutputValid(x){
+ return x&&typeof x==='object'&&
+ ['COMPRA CONTADO','COMPRA FINANCIAMIENTO','SOLO VENTA','TOMA A CUENTA','CONSIGNACIÓN','POR CLASIFICAR'].includes(x.operation)&&
+ ['BDC CLASA','ESAU','YANELLI'].includes(x.ownerRole)&&typeof x.suggestedReply==='string'&&x.suggestedReply.length<=2500&&
+ typeof x.appointmentNeeded==='boolean'&&typeof x.nextAction==='string'&&
+ !(['SOLO VENTA','TOMA A CUENTA','CONSIGNACIÓN'].includes(x.operation)&&x.appointmentNeeded);
+}
+app.post('/api/agent',async(q,r)=>{
+ if(!opsAuthorized(q))return r.status(401).json({error:'Acceso restringido'});
+ const message=agentInput(q.body);
+ if(!message)return r.status(400).json({error:'Mensaje inválido o demasiado largo'});
+ const base=fallback(message);
+ if(base.intent==='NO_CONTACTAR')return r.json(base);
+ // This classification route is deliberately non-persistent. Only the verified M02 workflow may write.
+ if(!ai||process.env.SOAC_AI_ENABLED!=='true'||!process.env.OPENAI_MODEL)return r.json(base);
+ try{
+  const response=await ai.responses.create({model:process.env.OPENAI_MODEL,input:[{role:'system',content:RULES},{role:'user',content:message}],text:{format:{type:'json_object'}},max_output_tokens:700,store:false});
+  const result=JSON.parse(response.output_text);
+  if(!agentOutputValid(result))return r.json(base);
+  if(['SOLO VENTA','TOMA A CUENTA','CONSIGNACIÓN'].includes(base.operation)&&result.operation!==base.operation)return r.json(base);
+  return r.json({...result,engine:'OPENAI'});
+ }catch(_error){return r.json(base)}
+});
 app.post('/api/contacts',async(q,r)=>{if(!opsAuthorized(q))return r.status(401).json({error:'Acceso restringido'});if(!BDC_WRITES_ENABLED)return r.status(503).json({error:'BDC writes disabled pending canonical record verification'});const b=q.body||{};if(!b.folio)return r.status(400).json({error:'folio required'});if(!pool)return r.status(503).json({error:'DATABASE_URL pending'});
  const x=await pool.query(`insert into soac_contacts(folio,client_name,whatsapp,operation,vehicle_interest,stage,status,owner_role,next_action,metadata) values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) on conflict(folio) do update set client_name=excluded.client_name,whatsapp=excluded.whatsapp,operation=excluded.operation,vehicle_interest=excluded.vehicle_interest,stage=excluded.stage,status=excluded.status,owner_role=excluded.owner_role,next_action=excluded.next_action,metadata=excluded.metadata,updated_at=now() returning *`,[b.folio,b.clientName||'',b.whatsapp||'',b.operation||'',b.vehicle||'',b.stage||'',b.status||'ACTIVO',b.ownerRole||'',b.nextAction||'',b.metadata||{}]);r.json(x.rows[0])});
 app.get('/',(_q,r)=>r.send('<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SOAC Core</title><style>body{font-family:Arial;background:#09090b;color:#fff;padding:30px}.ok{color:#67df86}.warn{color:#ffd166}</style></head><body><h1>SOAC® CORE · AUTOMOTRIZ CLASA®</h1><p>Backend central para Agente Digital y base de datos.</p><div id="s">Verificando…</div><script>fetch("/health").then(r=>r.json()).then(x=>s.innerHTML="<p class=ok>Servidor: ONLINE</p><p class="+(x.openai?"ok":"warn")+">OpenAI: "+(x.openai?"CONECTADO":"PENDIENTE CLAVE")+"</p><p class="+(x.database?"ok":"warn")+">Base central: "+(x.database?"CONECTADA":"PENDIENTE ENLACE")+"</p><p class="+(x.sheet?"ok":"warn")+">SOAC Sheets: "+(x.sheet?"CONFIGURADO":"PENDIENTE")+"</p><p class="+(x.calendar?"ok":"warn")+">Calendar: "+(x.calendar?"CONFIGURADO":"PENDIENTE")+"</p>")</script></body></html>'));
