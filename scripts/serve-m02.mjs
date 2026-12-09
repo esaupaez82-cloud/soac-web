@@ -17,6 +17,7 @@ import inventoryAdmin, {inventoryWriteAvailable,probeInventoryRegistration} from
 import {generateDraft} from '../lib/m02-drafts.js';
 import {database} from '../lib/m02-providers.js';
 import {readReconciliation} from '../lib/m02-reconciliation.js';
+import {recoverVerified} from '../lib/m02-recovery-once.js';
 
 const app = express();
 app.disable('x-powered-by');
@@ -87,6 +88,12 @@ if (process.env.RENDER === 'true') {
   void readReconciliation(database)
     .then(result => console.log('M02 canonical reconciliation: ' + JSON.stringify(result)))
     .catch(() => console.log('M02 canonical reconciliation: unavailable'));
+}
+
+// Explicit one-shot recovery; no data or credentials in logs.
+if (process.env.RENDER === 'true' && process.env.SOAC_M02_RECOVER_ONCE === '401:299:26') {
+  void recoverVerified(database).then(result => console.log('M02 controlled recovery: '+JSON.stringify(result)))
+    .catch(error => console.log('M02 controlled recovery: '+error.message));
 }
 
 if (process.env.RENDER === 'true' && process.env.SOAC_M02_RUN_IMPORT === 'true') {
