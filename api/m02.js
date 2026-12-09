@@ -3,6 +3,7 @@ import {handleJson, failure} from '../lib/m02-session.js';
 
 import {prepareDraft} from '../lib/m02-drafts.js';
 import {writeFicha} from '../lib/m02-writes.js';
+import {readReconciliation} from '../lib/m02-reconciliation.js';
 
 export default function m02(req, res) {
   return handleJson(res, async () => {
@@ -19,6 +20,10 @@ export default function m02(req, res) {
       return writeFicha(database, user.uid, action, req.body);
     }
     if (req.method !== 'GET') throw failure(405, 'Método no permitido.');
+    if (params.get('action') === 'reconcile') {
+      if (!user.write) throw failure(403, 'Se requiere permiso de edición para esta auditoría.');
+      return readReconciliation(database);
+    }
     const source = params.get('source') || 'main';
     const queries = {
       main:'SELECT values_json, id AS position FROM soac_m02.fichas',
