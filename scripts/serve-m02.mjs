@@ -249,3 +249,12 @@ if(process.env.RENDER==='true'){
   void probeTracking().then(()=>console.log('SOAC tracking: workbook and database verified'))
     .catch(()=>console.log('SOAC tracking: verification failed'));
 }
+
+// Explicit reversible verification; no persistent test customer or calendar event.
+if(process.env.RENDER==='true' && process.env.SOAC_LIVE_PROBE==='20261209') {
+  void import('../lib/m02-live-probe.js').then(async m=>{
+    for(const [name,fn] of [['save',()=>m.probeSave(database)],['calendar',()=>m.probeCalendar()],['official',()=>m.probeOfficialRead()]]){
+      try{console.log('CLASA LIVE PROBE '+name+': '+JSON.stringify(await fn()));}catch{console.log('CLASA LIVE PROBE '+name+': failed');}
+    }
+  });
+}
