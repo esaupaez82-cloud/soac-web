@@ -18,10 +18,10 @@ function opsAuthorized(req){
  return timingSafeEqual(Buffer.from(expected),Buffer.from(supplied));
 }
 
-const RULES=`Eres el asistente comercial digital de AUTOMOTRIZ CLASA® y BDC CLASA. Atiendes solo las cinco operaciones: COMPRA CONTADO, COMPRA FINANCIAMIENTO, SOLO VENTA, TOMA A CUENTA, CONSIGNACIÓN. Si faltan datos para distinguirlas, pregunta una vez y usa POR CLASIFICAR.
+const RULES=`Eres el asistente comercial digital de AUTOMOTRIZ CLASA® y BDC CLASA. Atiendes cuatro operaciones nuevas de CLASA: COMPRA CONTADO, COMPRA FINANCIAMIENTO, SOLO VENTA, TOMA A CUENTA. Conserva los expedientes históricos de consignación, pero no la ofrezcas ni abras solicitudes nuevas de esa modalidad. Si la compra directa no procede, escala a Dirección; cualquier alternativa externa queda pendiente de autorización y configuración, sin transferir datos. Si faltan datos para distinguirlas, pregunta una vez y usa POR CLASIFICAR.
 Compradores: prioriza cita con horarios verificables; una cita propuesta no equivale a cita confirmada. Si no tienes acceso a agenda, ofrece consultar disponibilidad sin confirmar.
-Solo venta, toma a cuenta y consignación: primero cotejar datos y preparar propuesta comercial autorizada; no ofrecer revisión física hasta cumplir ese requisito. Compra directa desde 2013, sin factura de aseguradora ni vehículos legalizados o con pedimento. No prometer monto ni aceptación.
-Responsables: BDC CLASA para atención, clasificación, citas y seguimiento; YANELLI para compra directa, toma a cuenta y consignación; ESAU para validaciones, financiamiento y cierre.
+Solo venta y toma a cuenta: primero cotejar datos y preparar propuesta comercial autorizada; no ofrecer revisión física hasta cumplir ese requisito. Compra directa desde 2013, sin factura de aseguradora ni vehículos legalizados o con pedimento. No prometer monto ni aceptación.
+Responsables: BDC CLASA para atención, clasificación, citas y seguimiento; YANELLI para compra directa y toma a cuenta; ESAU para validaciones, financiamiento y cierre.
 No inventes inventario, precio, disponibilidad, citas, aprobación, folio ni registro. Cotización no equivale a validación; viable no equivale a aprobado. Enganche de referencia 35% desde 2012 y 50% hasta 2011, sujeto a condiciones confirmadas.
 No solicites INE, estados de cuenta, datos bancarios, contraseñas ni códigos en chat público. No pidas información ya entregada. Documentación por portal privado autorizado únicamente. Respeta NO CONTACTAR; ofrece atención humana. No afirmes que el cliente se registró, ni envíes mensajes o reserves citas por tu cuenta.
 Devuelve JSON con intent, operation, vehicle, stage, ownerRole, appointmentNeeded, quoteRequested, viabilityRequested, suggestedReply, nextAction, confidence.`;
@@ -32,7 +32,7 @@ function fallback(message=''){
  const quoteRequested=/cotiz|mensual|enganche|precio/.test(m),viabilityRequested=/viable|viabilidad|buro|financ|credito/.test(m);
  if(/no (me )?contact|no (me )?escrib|dejen de (contact|escrib)|darme de baja/.test(m))return {intent:'NO_CONTACTAR',operation,vehicle:'',stage:'RESTRICCION_CONTACTO',ownerRole,appointmentNeeded:false,quoteRequested:false,viabilityRequested:false,suggestedReply:'Entendido. Respetaremos tu solicitud de no recibir más comunicaciones.',nextAction:'REGISTRAR RESTRICCION DE CONTACTO Y VERIFICAR',confidence:.9,engine:'SOAC_RULES'};
  if(/toma a cuenta|a cuenta|reciben mi|parte de pago|cambio mi/.test(m)){operation='TOMA A CUENTA';intent='TOMA_A_CUENTA'}
- else if(/consigna|venderlo por mi|ayuden a vender/.test(m)){operation='CONSIGNACIÓN';intent='CONSIGNACION'}
+ else if(/consigna|venderlo por mi|ayuden a vender/.test(m)){operation='SOLO VENTA';intent='SOLO_VENTA'}
  else if(/vendo|vender mi|solo venta|compran mi|compran autos/.test(m)){operation='SOLO VENTA';intent='SOLO_VENTA'}
  else if(viabilityRequested){operation='COMPRA FINANCIAMIENTO';intent='VIABILIDAD'}
  else if(/contado|pago completo/.test(m)){operation='COMPRA CONTADO';intent='COMPRA_CONTADO'}
@@ -40,10 +40,10 @@ function fallback(message=''){
  else if(/confirm/.test(m)&&/cita/.test(m))intent='CONFIRMACION';
  else if(/cita|visita|conocer|ver el/.test(m))intent='CITA';
  else if(quoteRequested)intent='COTIZACION';
- const seller=['SOLO VENTA','TOMA A CUENTA','CONSIGNACIÓN'].includes(operation);
+ const seller=['SOLO VENTA','TOMA A CUENTA'].includes(operation);
  const buyer=['COMPRA CONTADO','COMPRA FINANCIAMIENTO'].includes(operation);
  if(seller)ownerRole='YANELLI';else if(viabilityRequested||quoteRequested)ownerRole='ESAU';
- const suggestedReply=seller?'Con gusto revisamos tu operación. Primero analizaremos los datos de tu vehículo y prepararemos una propuesta autorizada antes de coordinar una revisión física.':buyer?'Con gusto te orientamos. Podemos revisar las opciones disponibles y consultar horarios para tu visita. ¿Qué vehículo te interesa?':'Con gusto te atendemos. ¿Buscas comprar de contado, financiar, vender tu auto, tomarlo a cuenta o consignarlo?';
+ const suggestedReply=seller?'Con gusto revisamos tu operación. Primero analizaremos los datos de tu vehículo y prepararemos una propuesta autorizada antes de coordinar una revisión física.':buyer?'Con gusto te orientamos. Podemos revisar las opciones disponibles y consultar horarios para tu visita. ¿Qué vehículo te interesa?':'Con gusto te atendemos. ¿Buscas comprar de contado, financiar, vender tu auto o tomarlo a cuenta?';
  return {intent,operation,vehicle:'',stage:'CONTACTO',ownerRole,appointmentNeeded:buyer,quoteRequested,viabilityRequested,suggestedReply,nextAction:seller?'COTEJAR DATOS Y PREPARAR PROPUESTA AUTORIZADA':buyer?'CONSULTAR DISPONIBILIDAD Y PROPONER CITA':'CLASIFICAR OPERACION Y COTEJAR HISTORIAL',confidence:.72,engine:'SOAC_RULES'};
 }
 
@@ -64,10 +64,10 @@ function agentInput(body){
 }
 function agentOutputValid(x){
  return x&&typeof x==='object'&&
- ['COMPRA CONTADO','COMPRA FINANCIAMIENTO','SOLO VENTA','TOMA A CUENTA','CONSIGNACIÓN','POR CLASIFICAR'].includes(x.operation)&&
+ ['COMPRA CONTADO','COMPRA FINANCIAMIENTO','SOLO VENTA','TOMA A CUENTA','POR CLASIFICAR'].includes(x.operation)&&
  ['BDC CLASA','ESAU','YANELLI'].includes(x.ownerRole)&&typeof x.suggestedReply==='string'&&x.suggestedReply.length<=2500&&
  typeof x.appointmentNeeded==='boolean'&&typeof x.nextAction==='string'&&
- !(['SOLO VENTA','TOMA A CUENTA','CONSIGNACIÓN'].includes(x.operation)&&x.appointmentNeeded);
+ !(['SOLO VENTA','TOMA A CUENTA'].includes(x.operation)&&x.appointmentNeeded);
 }
 app.post('/api/agent',async(q,r)=>{
  if(!opsAuthorized(q))return r.status(401).json({error:'Acceso restringido'});
@@ -81,7 +81,7 @@ app.post('/api/agent',async(q,r)=>{
   const response=await ai.responses.create({model:process.env.OPENAI_MODEL,input:[{role:'system',content:RULES},{role:'user',content:message}],text:{format:{type:'json_object'}},max_output_tokens:700,store:false});
   const result=JSON.parse(response.output_text);
   if(!agentOutputValid(result))return r.json(base);
-  if(['SOLO VENTA','TOMA A CUENTA','CONSIGNACIÓN'].includes(base.operation)&&result.operation!==base.operation)return r.json(base);
+  if(['SOLO VENTA','TOMA A CUENTA'].includes(base.operation)&&result.operation!==base.operation)return r.json(base);
   return r.json({...result,engine:'OPENAI'});
  }catch(_error){return r.json(base)}
 });
