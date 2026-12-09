@@ -71,7 +71,7 @@ export default function customerPortal(req,res){
    if(!Number.isFinite(age)||age< -30||age>300||claims.email_verified!==true||claims.firebase?.sign_in_provider!=='google.com')throw failure(401,'Vuelve a iniciar sesión con Google.');
    limit(claims.uid||claims.sub);
    const result=await lookupCustomer(claims);
-   if(result.state!=='linked')return result;
+   if(result.state!=='linked'){res.setHeader('Set-Cookie',cookie('',0));return result;}
    res.setHeader('Set-Cookie',cookie(await auth(env).createSessionCookie(token,{expiresIn:ttl}),ttl/1000));
    return result;
   }
