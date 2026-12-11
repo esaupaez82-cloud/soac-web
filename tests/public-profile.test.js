@@ -49,14 +49,15 @@ function fixture(failInsert=false){
 }
 const run=f=>registerVerifiedProfile(f.pool,f.source,claims,input,config,now);
 test('create and reread both, then retry without another write',async()=>{
- const f=fixture();assert.equal((await run(f)).status,'REGISTRADO Y VERIFICADO');
+ const f=fixture();
+ assert.deepEqual(await run(f),{ok:true,state:'registered',status:'REGISTRADO Y VERIFICADO',created:true});
  assert.deepEqual(f.state(),{official:1,stored:1,appends:1,audits:1});
  assert.equal((await run(f)).created,false);assert.deepEqual(f.state(),{official:1,stored:1,appends:1,audits:1});
 });
 test('partial failure does not claim success; same account recovers only the mirror',async()=>{
  const f=fixture(true);await assert.rejects(run(f));
  assert.deepEqual(f.state(),{official:1,stored:0,appends:1,audits:0});
- assert.equal((await run(f)).status,'REGISTRADO Y VERIFICADO');
+ assert.deepEqual(await run(f),{ok:true,state:'registered',status:'REGISTRADO Y VERIFICADO',created:false});
  assert.deepEqual(f.state(),{official:1,stored:1,appends:1,audits:1});
 });
 test('linked existing does not mutate operation or contact restrictions',async()=>{
