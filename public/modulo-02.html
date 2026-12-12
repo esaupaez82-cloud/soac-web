@@ -1,0 +1,432 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Business Development Center (BDC) CLASA®</title><style>:root{color-scheme:light;--red:#b40920;--ink:#19191c;--muted:#555961;--line:#e7e7ea}*{box-sizing:border-box}body{margin:0;background:#f3f3f2;color:var(--ink);font:1rem system-ui,sans-serif}main{max-width:76rem;margin:auto;padding:clamp(.75rem,3vw,2rem)}header,.tools{display:flex;gap:.75rem;flex-wrap:wrap;align-items:center;justify-content:space-between}header{padding:1.3rem clamp(1rem,3vw,2rem);margin-bottom:1rem;background:#fff;border:1px solid var(--line);border-top:4px solid var(--red);border-radius:1rem}header h1{margin:.25rem 0;font-size:clamp(1.55rem,5vw,2.4rem);letter-spacing:-.04em}header .brand{margin:0;color:var(--red);font-size:.75rem;font-weight:750;letter-spacing:.07em}header .description{margin:.4rem 0 0;color:var(--muted)}section,dialog{background:#fff;border:1px solid var(--line);border-radius:1rem;padding:clamp(.8rem,2vw,1.4rem)}button,input,textarea,select{font:inherit;min-height:2.6rem;padding:.55rem .75rem;border:1px solid #c9c9ce;border-radius:.55rem;color:inherit}button{cursor:pointer;background:#fff;font-weight:650}button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--red);outline-offset:2px}.primary{background:var(--red);color:#fff;border-color:var(--red)}.tools input{flex:1 1 16rem;min-width:0}.tools button{flex:0 0 auto}#status{color:var(--muted);font-size:.9rem}#list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,23rem),1fr));gap:.75rem}article{display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:.75rem;padding:1rem;border:1px solid var(--line);border-radius:.8rem;overflow-wrap:anywhere}article p{margin:.35rem 0;color:var(--muted);font-size:.9rem}article h2{margin:0 0 .5rem;font-size:1.1rem}dialog{width:min(90vw,48rem);color:var(--ink)}dialog::backdrop{background:#19191c80}label{display:grid;gap:.25rem;margin:.8rem 0}textarea{min-height:5rem}[hidden]{display:none!important}#save-result{background:#e9f8ed;color:#16572b;padding:.7rem;border-radius:.4rem}#error{color:#9a1025}@media(max-width:480px){.tools input{flex-basis:100%}header{gap:1rem}}nav{margin-bottom:1rem}nav [aria-pressed=true]{border-color:var(--red);color:var(--red)}fieldset{margin:.8rem 0;border:1px solid var(--line);border-radius:.55rem}#appointments-list{overflow:auto}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:.65rem;border-bottom:1px solid var(--line)}.bdc-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:.65rem;margin:1rem 0}.bdc-metrics>div{border:1px solid var(--line);border-radius:.75rem;padding:.8rem;background:#fff}.bdc-metrics strong{display:block;font-size:1.55rem;color:var(--red)}.bdc-metrics span{font-size:.82rem;color:var(--muted)}.workspace-links{display:flex;flex-wrap:wrap;gap:.6rem;margin:1rem 0}.workspace-links a{display:inline-block;border:1px solid var(--line);border-radius:.5rem;padding:.6rem;text-decoration:none;font-weight:650;color:var(--ink)}.workspace-links a[hidden]{display:none}.section-label{font-size:.75rem;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;font-weight:700}.restriction{color:#9a1025!important;font-weight:700}.bdc-notice{padding:.7rem;background:#f7f5f0;border-radius:.6rem;font-size:.88rem}
+dialog#dialog{width:min(96vw,68rem);max-height:92dvh;overflow:auto;padding:clamp(12px,2vw,24px)}
+#dialog[open]:has(#whatsapp:not([hidden])){display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,35%);gap:20px}
+#record,#whatsapp,#fields>*{min-width:0;overflow-wrap:anywhere}
+#fields,#assessment{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#assessment{margin:20px 0;padding:16px;background:#f4f5f7;border-radius:14px}
+#assessment h3,#assessment label:has(textarea),#fields .restriction{grid-column:1/-1;margin:0}
+#record :is(input,textarea,select),#whatsapp textarea{width:100%;font-size:17px;min-height:44px}
+#record textarea,#whatsapp textarea{min-height:95px}
+#title{font-size:24px}button,.workspace-links a{min-height:44px;font-size:16px}
+button.wa{background:#08634c;color:white;border:0;border-radius:10px;margin:6px 0}
+#whatsapp{position:sticky;top:0;align-self:start;background:#eff8f5;border:1px solid #accfc7;border-radius:14px;padding:16px}
+#dialog [hidden],button[hidden]{display:none!important}
+@media(max-width:760px){
+#dialog[open]:has(#whatsapp:not([hidden])),#fields,#assessment{display:block}
+#record label{display:block;margin-bottom:12px}
+#whatsapp{position:static}
+}
+#finance-tools{background:white;border-radius:14px;padding:16px;margin:12px 0}
+#finance-tools:not([hidden]){display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr))}
+#finance-tools h2,#finance-tools p{grid-column:1/-1;margin:0}
+#finance-tools select{display:block;width:100%;min-width:0}
+</style><link rel="stylesheet" href="/soac-premium.css"><main><header><div class="soac-brand"><img src="/soac-clasa.webp" alt="Automotriz CLASA Seminuevos" width="440" height="118"><a href="/portal-soac.html">Módulos SOAC</a></div><div><p class="brand">AUTOMOTRIZ CLASA® · SOAC® V4 MAESTRO PREMIUM</p><h1>Business Development Center (BDC) CLASA®</h1><p class="description">Ficha única, seguimiento y agenda</p></div><div><a href="/portal-soac.html">Módulos SOAC</a> · <a href="/modulo-01.html">Dirección</a> · <a href="/modulo-03.html">Inventario</a> · <a href="/modulo-10.html">Reportes</a> <button id="logout">Cerrar sesión</button></div></header><section><nav class="tools" aria-label="Vistas de Business Development Center (BDC) CLASA®"><button id="main-view" aria-pressed="true">Fichas</button><button id="appointments-view" aria-pressed="false">Citas registradas</button><a href="https://calendar.app.google/S1JFiGX2v1BHbWHY8" target="_blank" rel="noopener noreferrer">Agenda oficial de citas</a></nav><div id="fichas"><div id="metrics" class="bdc-metrics" aria-label="Indicadores operativos"></div><div class="workspace-links"><a href="https://automotriz-clasa-sitio-publico.vercel.app/asesor/index.html" target="_blank" rel="noopener noreferrer">Atención web al cliente</a><a href="/modulo-03.html">Inventario</a><a href="/modulo-10.html">Reportes</a></div><div class="tools"><input id="search" placeholder="Nombre, teléfono, correo, vehículo o folio" aria-label="Buscar ficha"><select id="filter" aria-label="Filtrar clientes"><option value="all">Todas las fichas</option><option value="finance">Seguimiento financiero</option><option value="work">Disponibles para seguimiento</option><option value="restricted">Con restricciones de seguimiento</option><option value="unclassified">Por clasificar</option><option value="COMPRA CONTADO">Compra de contado</option><option value="COMPRA FINANCIAMIENTO">Compra con financiamiento</option><option value="SOLO VENTA">Solo venta</option><option value="TOMA A CUENTA">Toma a cuenta</option><option value="CONSIGNACIÓN">Consignación (histórico)</option><option value="reactivation">Reactivaciones web pendientes</option><option value="noemail">Sin correo</option><option value="nonext">Sin próximo contacto</option></select><button id="queue" hidden>Trabajar siguiente ficha</button><button id="refresh">Actualizar</button><button id="new" class="primary" hidden>Nueva ficha</button></div><p id="save-result" role="status" hidden></p><p id="status" role="status">Cargando fichas…</p><p>La vista operativa consulta PostgreSQL. La conciliación con la hoja oficial todavía puede presentar diferencias; no dupliques clientes ni confirmes cambios en ambas fuentes sin cotejo.</p><button type="button" id="audit" hidden>Comprobar conciliación</button><p id="audit-result" role="status" hidden></p><section id="finance-tools" hidden>
+<h2>Seguimiento financiero</h2>
+<p>Datos de la ficha BDC. Abre Gestión de Financiamiento para verificar el estado informado por cada financiera.</p>
+<label>Financiera <select id="bank"></select></label>
+<label>Responsable <select id="manager"></select></label>
+<label>Etapa comercial <select id="commercial"></select></label>
+<label>Acción <select id="pending"><option value="">Todas</option><option value="missing">Sin siguiente acción</option><option value="undated">Sin fecha de contacto</option><option value="assigned">Acción registrada</option></select></label>
+</section><div id="list"></div></div><div id="appointments" hidden><p>Contado y financiamiento: ofrecer cita desde el inicio. Solo venta y toma a cuenta: primero propuesta comercial autorizada y aceptada. Consignación: únicamente historial. Una cita se confirma únicamente con reserva real y Event ID.</p><p><a href="https://calendar.app.google/S1JFiGX2v1BHbWHY8" target="_blank" rel="noopener noreferrer">Abrir agenda pública de Automotriz CLASA®</a></p><p id="appointments-status" role="status"></p><div id="appointments-list"></div></div></section></main><dialog id="dialog"><form id="record"><h2 id="title"></h2><p id="summary"></p><div id="fields"></div><button type="button" hidden class="wa" id="show-chat" aria-controls="whatsapp" aria-expanded="false">Ver conversación · WhatsApp</button><p id="error" role="alert"></p><p class="section-label">Funciones de la ficha</p><div class="workspace-links"><a id="case-tracking" hidden>Seguimiento de la operación</a> <a id="payments-case" hidden>Pagos y Cobranza</a> <a id="financing-case" hidden>Gestión de Financiamiento</a> <a id="case-documents" hidden>Expediente Maestro</a> <a id="purchase-quote" hidden>Compra Inteligente</a> <a id="financing-quote" hidden>Cotizar financiamiento</a></div><section id="assessment"></section><button class="primary" id="save" type="submit">Guardar</button> <button id="close" type="button">Cerrar</button></form><fieldset id="whatsapp" hidden><legend>WhatsApp · borrador privado</legend><p>La conversación de este cliente aún no está conectada. No se han cargado mensajes.</p><button type="button" id="prepare">Preparar borrador con IA</button><p id="draft-status" role="status"></p><label>Borrador editable<textarea id="whatsapp-message" maxlength="1500"></textarea></label><button type="button" id="whatsapp-link">Verificar y abrir WhatsApp externo</button><p id="whatsapp-help">Borrador manual. No hay lectura de conversaciones ni envío automático integrado; el botón abre WhatsApp.</p></fieldset></dialog><script type="module">
+const el=id=>document.getElementById(id);
+const status=el('status');
+let rows=[], canWrite=false, selected, queueMode=false, draftVersion=0, saving=false;
+const reviewed=new Set();
+const stages=['Cita','Financiamiento','Documentos pendientes'];
+function blocked(row) {
+  // Fail closed when a ficha cannot be interpreted. A draft is not permission to contact.
+  if (!Array.isArray(row) || row.length < 8) return true;
+  const normalize = value => String(value ?? '').normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '').toUpperCase();
+  const stage = normalize(row[4]);
+  const action = normalize(row[5]);
+  const nextContact = normalize(row[7]);
+  const restriction = /\b(?:NO\s+(?:VOLVER\s+A\s+)?CONTACTAR|NO\s+RECONTACTAR|NO\s+ENVIAR\s+MENSAJES\s+DE\s+SEGUIMIENTO|CANCELAR\s+TODA\s+GESTION)\b/;
+  const terminal = /\b(?:CERRAD[OA]S?|CANCELAD[OA]S?|FINIQUITAD[OA]S?|HISTORIC[OA]S?|NO\s+INTERESAD[OA]|NO\s+CONTINUARA|EN\s+PAUSA|SUSPENDID[OA]S?)\b/;
+  return row.some(value => restriction.test(normalize(value))) ||
+    terminal.test(stage) ||
+    /\b(?:ESPERAR\s+(?:LA\s+)?RESPUESTA|SIN\s+PROXIMO\s+CONTACTO|NO\s+DUPLICAR\s+SEGUIMIENTO|NO\s+REENVIAR)\b/.test(action + ' ' + nextContact);
+}
+const nextRecord=()=>rows.find(row=>row[10]&&!blocked(row)&&!reviewed.has(row[10]));
+
+function whatsappNumber(value){
+ const digits=String(value??'').trim().replace(/[\s()+.-]/g,'');
+ if(/^\d{10}$/.test(digits))return '52'+digits;
+ if(/^521\d{10}$/.test(digits))return '52'+digits.slice(3);
+ return /^52\d{10}$/.test(digits)?digits:null;
+}
+const columns=[0,1,18,2,3,4,5,6,7,10];
+const labels=['Nombre','Teléfono','Correo','Vehículo','Operación','Etapa','Siguiente acción','Responsable','Próximo contacto','Folio'];
+async function request(path,body){
+ const response=await fetch(path,body===undefined?{cache:'no-store'}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+ const data=await response.json();
+ if(response.status===401){location.replace('/firebase-login.html?next='+encodeURIComponent(location.pathname+location.search));throw Error('Inicia sesión.');}
+ if(!response.ok)throw Error(data.error||'No se pudo completar la operación.');
+ return data;
+}
+const financeRow=r=>Boolean(String(r[11]||'').trim()||String(r[12]||'').trim()||/financiamiento/i.test(r[3]||''));
+const financeFilters=[['bank',11],['manager',6],['commercial',4]];
+function setupFinance(){
+ const financial=rows.filter(financeRow);
+ for(const [id,col] of financeFilters){
+  const select=el(id),previous=select.value;
+  const values=[...new Set(financial.map(r=>String(r[col]||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es'));
+  select.replaceChildren(new Option('Todos',''),...values.map(v=>new Option(v,v)));
+  if(values.includes(previous))select.value=previous;
+  select.onchange=render;
+ }
+ el('pending').onchange=render;
+}
+function financeMatch(row){
+ if(!financeRow(row)||financeFilters.some(([id,col])=>el(id).value && el(id).value!==String(row[col]||'').trim()))return false;
+ const mode=el('pending').value;
+ if(mode==='undated')return !blocked(row)&&!String(row[7]||'').trim();
+ if(mode==='missing')return !blocked(row)&&!String(row[5]||'').trim();
+ return !mode||Boolean(String(row[5]||'').trim());
+}
+function render(){
+ const term=el('search').value.trim().toLowerCase();
+ const category=el('filter').value;
+ el('finance-tools').hidden=category!=='finance';
+ const metrics=el('metrics');metrics.replaceChildren();for(const [label,count] of [['Fichas BDC',rows.length],['Seguimiento permitido',rows.filter(r=>!blocked(r)).length],['Reactivaciones web',rows.filter(r=>/SOLICITUD WEB DE REACTIVACI[ÓO]N [0-9a-f-]{36}/i.test(String(r[5]??''))).length],['Sin correo',rows.filter(r=>!String(r[18]??'').trim()).length],['Sin próximo contacto',rows.filter(r=>!blocked(r)&&!String(r[7]??'').trim()).length],['Con restricciones',rows.filter(blocked).length]]){const b=document.createElement('div'),n=document.createElement('strong'),t=document.createElement('span');n.textContent=String(count);t.textContent=label;b.append(n,t);metrics.append(b);}
+ const matches=rows.filter(row=>{
+  const operation=String(row[3]??'').normalize('NFD').replace(/\p{Diacritic}/gu,'').trim().toUpperCase();
+  const filterOperation=category.normalize('NFD').replace(/\p{Diacritic}/gu,'').toUpperCase();
+  const matchesCategory=(category==='finance'&&financeMatch(row))||category==='all'||(category==='work'&&!blocked(row))||(category==='restricted'&&blocked(row))||
+   (category==='unclassified'&&(!operation||/POR CLASIFICAR|POR IDENTIFICAR|POR DEFINIR/.test(operation)))||(category==='reactivation'&&/SOLICITUD WEB DE REACTIVACI[ÓO]N [0-9a-f-]{36}/i.test(String(row[5]??'')))||(category==='noemail'&&!String(row[18]??'').trim())||(category==='nonext'&&!blocked(row)&&!String(row[7]??'').trim())||operation===filterOperation;
+  return matchesCategory&&[0,1,2,3,10,18].some(i=>String(row[i]||'').toLowerCase().includes(term));
+ });
+ el('queue').hidden=!canWrite||category==='finance';
+ el('queue').disabled=!nextRecord();
+ status.textContent=matches.length+' de '+rows.length+' fichas';
+ el('list').replaceChildren(...matches.map(row=>{
+  const item=document.createElement('article');
+  const details=document.createElement('div');
+  for(const [index,col] of columns.entries()){
+   const line=document.createElement(index===0?'h2':'p');
+   line.textContent=index===0?(row[col]||'Ficha sin nombre'):labels[index]+': '+(row[col]||'—');
+   details.append(line);
+  }
+  if(category==='finance'){
+   const bank=document.createElement('p');
+   bank.textContent='Financiera · '+(row[11]||'Por confirmar');
+   details.append(bank);
+   if(row[10]){
+    const link=document.createElement('a');
+    link.href='/modulo-07.html?folio='+encodeURIComponent(row[10]);
+    link.textContent='Gestión de Financiamiento';
+    details.append(link);
+   }
+  }
+  const button=document.createElement('button');
+  button.textContent='Ver ficha';
+  button.onclick=()=>open(row);
+  if(blocked(row)){const note=document.createElement('p');note.className='restriction';note.textContent='Revisar restricciones antes de contactar';details.append(note);}item.append(details,button);
+  if(canWrite && !blocked(row) && whatsappNumber(row[1]) && row[10]){
+   const chat=document.createElement('button');
+   chat.className='wa';chat.textContent='WhatsApp';
+   chat.onclick=()=>{open(row);el('show-chat').click();};
+   item.append(chat);
+  }
+  return item;
+ }));
+}
+async function load(){
+ try{
+  const result=await request('/api/m02?source=main');
+  rows=result.values.slice(1);setupFinance();
+  canWrite=result.write===true;
+  el('new').hidden=!canWrite;
+  el('audit').hidden=!canWrite;
+  render();
+  return true;
+ }catch(error){status.textContent=error.message;return false;}
+}
+function field(label,key,value,readOnly=false){
+ const wrapper=document.createElement('label');
+ wrapper.textContent=label;
+ const input=document.createElement(key==='nextAction'?'textarea':'input');
+ input.name=key;
+ input.value=value||'';
+ input.readOnly=readOnly;
+ if(!readOnly)input.required=true;
+ if(key==='phone')input.inputMode='tel';
+ wrapper.append(input);
+ return wrapper;
+}
+function clearChat(){
+ draftVersion++;
+ el('whatsapp').hidden=true;
+ el('show-chat').setAttribute('aria-expanded','false');
+ el('whatsapp-message').value='';
+ el('whatsapp-message').oninput=null;
+ el('whatsapp-link').onclick=null;
+ el('draft-status').textContent='';
+}
+el('dialog').addEventListener('close',()=>{if(!el('dialog').open)clearChat();});
+el('show-chat').onclick=()=>{
+ if(!canWrite || !selected?.[10] || blocked(selected) || !whatsappNumber(selected[1]))return;
+ const show=el('whatsapp').hidden;
+ if(!show)draftVersion++;
+ el('whatsapp').hidden=!show;
+ el('show-chat').setAttribute('aria-expanded',String(show));
+ if(show)el('whatsapp-message').focus();
+};
+function open(row,queue=false){
+ clearChat();
+ selected=row;
+ const trackingLink=el('case-tracking');
+ trackingLink.hidden=!canWrite||!row?.[10];
+ if(row?.[10])trackingLink.href='/seguimiento-soac.html?folio='+encodeURIComponent(row[10]);
+ const paymentsLink=el('payments-case');
+ paymentsLink.hidden=!row?.[10];
+ if(row?.[10])paymentsLink.href='/modulo-08.html?folio='+encodeURIComponent(row[10]);
+ const financingCaseLink=el('financing-case');
+ financingCaseLink.hidden=!row?.[10];
+ if(row?.[10])financingCaseLink.href='/modulo-07.html?folio='+encodeURIComponent(row[10]);
+ const documentsLink=el('case-documents');
+ documentsLink.hidden=!row?.[10];
+ if(row?.[10])documentsLink.href='/modulo-06.html?folio='+encodeURIComponent(row[10]);
+ const purchaseLink=el('purchase-quote');
+ purchaseLink.hidden=!row?.[10];
+ if(row?.[10])purchaseLink.href='/modulo-04.html?folio='+encodeURIComponent(row[10]);
+ const quoteLink=el('financing-quote');
+ quoteLink.hidden=!row?.[10];
+ if(row?.[10])quoteLink.href='/modulo-05.html?folio='+encodeURIComponent(row[10]);
+ queueMode=queue;
+ draftVersion++;
+ el('draft-status').textContent='';
+ el('save').textContent=queue?'Guardar y siguiente':'Guardar';
+
+ el('title').textContent=row?'Ficha '+row[10]:'Nueva ficha';
+ el('error').textContent='';
+ el('save').hidden=!canWrite;
+ const summary=el('summary');
+ summary.hidden=!row;
+ if(row){
+  const restricted=blocked(row);
+  const pending=!String(row[7]||'').trim();
+  summary.style.borderLeft='5px solid '+(restricted?'#a00':pending?'#a76100':'#08634c');
+  summary.style.padding='12px';
+  summary.textContent=[restricted?'Revisar restricciones':pending?'Sin fecha de contacto':'Contacto programado',row[0],row[6],row[5],row[7]].filter(Boolean).join(' · ');
+ }
+ el('assessment').replaceChildren();
+ const fields=el('fields');
+ fields.replaceChildren(field('Nombre','name',row?.[0],!!row),field('Teléfono','phone',row?.[1],!!row),
+  field('Correo electrónico','email',row?.[18],true),
+  field('Responsable','owner',row?.[6],!canWrite),field('Siguiente acción','nextAction',row?.[5],!canWrite));
+ if(row){
+  fields.append(field('Vehículo de interés','vehicle',row[2],true),
+   field('Operación comercial','operation',row[3],true),
+   field('Próximo contacto','nextContact',row[7],true),
+   field('Financiera','lender',row[11],true),
+   field('Folio financiera','lenderFolio',row[12],true),
+   field('Expediente completo','documentsComplete',row[13],true),
+   field('Faltantes / cotejo','missingDocuments',row[14],true),
+   field('Cita registrada','appointment',row[15],true),field('Carpeta expediente','folder',row[16],true),field('INE registrada','ine',row[17],true),field('Control de contacto','contactControl',row[9],true),field('Último contacto','lastContact',row[19],true),
+   field('Resultado de gestión registrado','lastOutcome',row[24],true),
+   field('Fecha de gestión','lastOutcomeDate',row[25],true),
+   field('Prioridad de revisión','priority',row[26],true));
+  const picker=document.createElement('select');
+  picker.name='stage';
+  picker.disabled=!canWrite;
+  for(const stage of new Set([String(row[4]??''),...stages])){
+   const option=document.createElement('option');
+   option.value=stage;
+   option.textContent=stage||'Sin etapa';
+   picker.append(option);
+  }
+  const label=document.createElement('label');
+  label.textContent='Etapa';
+  label.append(picker);
+  fields.append(label);
+  picker.onchange=()=>{draftVersion++;el('whatsapp-message').value='';el('whatsapp-message').oninput?.();};
+ }
+ const panel=el('assessment');
+ const heading=document.createElement('h3');
+ heading.textContent=row?'Calificar gestión':'Seguimiento';
+ panel.replaceChildren(heading);
+ const form=el('record').elements;
+ if(row){
+  panel.append(form.stage.parentElement,field('Resultado de gestión','outcome',row[24],!canWrite));
+  form.outcome.required=false;
+  form.outcome.maxLength=8000;
+ }
+ const task=form.nextAction;
+ if(row && canWrite)task.required=false;
+ panel.append(form.owner.parentElement,task.parentElement);
+ if(canWrite){
+  const clear=document.createElement('button');
+  clear.type='button';clear.textContent='Limpiar';
+  clear.onclick=()=>{task.value='';task.focus();};
+  panel.append(clear);
+ }
+ const contactBlocked=row&&blocked(row);if(contactBlocked){const note=document.createElement('p');note.className='restriction';note.textContent='Ficha con restricción o gestión detenida. No iniciar contacto sin revisión.';fields.prepend(note);}
+ const number=contactBlocked?null:whatsappNumber(row?.[1]);
+ el('show-chat').hidden=!number||!canWrite||!row?.[10];
+ if(!el('show-chat').hidden){
+  const draft=el('whatsapp-message');
+  const link=el('whatsapp-link');
+  draft.value='Hola, '+(row[0]||'')+'. Te saludo de Automotriz CLASA. ¿Podemos dar seguimiento a tu consulta?';
+  const updateLink=()=>{link.disabled=!draft.value.trim();};
+  link.onclick=async()=>{
+   const version=++draftVersion;
+   const feedback=el('draft-status');
+   const samePanel=()=>version===draftVersion&&el('dialog').open&&selected===row&&!el('whatsapp').hidden;
+   const pending=()=>{
+    const current=row.slice();
+    current[4]=form.stage.value;current[5]=task.value;current[24]=form.outcome.value;
+    return !samePanel()||blocked(current)||form.owner.value!==row[6]||!draft.value.trim();
+   };
+   if(pending()){feedback.textContent='Revisa los cambios y las restricciones antes de contactar.';return;}
+   link.disabled=true;
+   feedback.textContent='Verificando contacto…';
+   try{
+    const {allowed}=await request('/api/m02?action=contact-check',{folio:row[10],phone:String(row[1]),owner:row[6]});
+    if(allowed!==true||pending())throw Error('No se pudo verificar el contacto.');
+    feedback.textContent='Revisa el mensaje en WhatsApp antes de enviarlo.';
+    window.open('https://wa.me/'+number+'?text='+encodeURIComponent(draft.value),'_blank','noopener,noreferrer');
+   }catch(error){if(samePanel())feedback.textContent=error.message;}
+   finally{if(selected===row)updateLink();}
+  };
+  draft.oninput=updateLink;
+  updateLink();
+ }
+ el('prepare').hidden=!canWrite;
+ el('dialog').showModal();el('dialog').scrollTop=0;
+ // Preparación de borrador solo por solicitud expresa del operador.
+}
+async function prepare(){
+ const version=++draftVersion;
+ const stage=el('record').elements.stage?.value;
+ const feedback=el('draft-status');
+ if(!canWrite||!selected||el('whatsapp').hidden||!stages.includes(stage)){
+  feedback.textContent='';
+  return;
+ }
+ const message=el('whatsapp-message');
+ const initial=message.value;
+ feedback.textContent='Preparando borrador…';
+ if(!initial)el('whatsapp-link').disabled=true;
+ try{
+  const {draft}=await request('/api/m02?action=draft',{folio:selected[10],stage});
+  if(version!==draftVersion||!el('dialog').open)return;
+  if(message.value===initial){message.value=draft;message.oninput();}
+  feedback.textContent='Revisa el texto antes de enviarlo.';
+ }catch(error){
+  if(version===draftVersion&&el('dialog').open)feedback.textContent=error.message;
+ }
+}
+el('filter').onchange=render;
+el('audit').onclick=async()=>{
+ const notice=el('audit-result'),button=el('audit');
+ notice.hidden=false;button.disabled=true;notice.textContent='Consultando fuentes oficiales…';
+ try{
+  const c=await request('/api/m02?action=reconcile');
+  notice.textContent='Sheets: '+c.officialTotal+' · PostgreSQL: '+c.databaseTotal+' · Coincidentes: '+c.matched+
+   ' · Solo Sheets: '+c.onlyOfficial+' · Solo PostgreSQL: '+c.onlyDatabase+' · Diferencias: '+c.differingOperationalFields+
+   ' · Teléfonos inválidos: '+(c.officialInvalidPhones+c.databaseInvalidPhones)+' · '+(c.parity?'Conciliado':'Pendiente de conciliación');
+  const names={vehicle:'Vehículo',operation:'Operación',stage:'Etapa',nextAction:'Siguiente acción',owner:'Responsable',nextContact:'Próximo contacto',contactControl:'Control de contacto'};
+  for(const diff of c.review||[]){
+   const row=rows.find(r=>r[10]===diff.folio);
+   if(!row)continue;
+   const item=document.createElement('button');
+   item.type='button';
+   item.textContent=diff.folio+' · '+diff.fields.map(k=>names[k]||k).join(', ');
+   item.onclick=()=>open(row);
+   notice.append(document.createElement('br'),item);
+  }
+ }catch(e){notice.textContent='No se pudo comprobar la conciliación: '+e.message;}
+ finally{button.disabled=false;}
+};
+el('prepare').onclick=prepare;
+el('queue').onclick=()=>{const next=nextRecord();if(next)open(next,true);};
+
+el('record').onsubmit=async event=>{
+ event.preventDefault();
+ if(!canWrite||saving)return;
+ saving=true;
+ const button=el('save');
+ const notice=el('save-result');
+ notice.hidden=true;
+ button.disabled=true;
+ el('close').disabled=true;
+ button.textContent='Guardando…';
+ el('error').textContent='';
+ try{
+  const data=Object.fromEntries(new FormData(event.currentTarget));
+  let saved;
+  if(selected){
+   const closed=/^(cerrad[oa]|cancelad[oa])$/i.test(data.stage.trim());
+   if(closed?!data.outcome.trim():!data.nextAction.trim()){
+    el('error').textContent=closed?'Registra el resultado del cierre.':'Indica la siguiente acción.';return;
+   }
+   const changes=[[4,data.stage],[5,data.nextAction],[6,data.owner],[24,data.outcome]]
+    .filter(([column,value])=>value!==String(selected[column]??''))
+    .map(([column,value])=>({column,previous:String(selected[column]??''),value}));
+   if(!changes.length){el('error').textContent='No hay cambios para guardar.';return;}
+   saved=await request('/api/m02?action=edit',{folio:selected[10],changes});
+  }else saved=await request('/api/m02?action=create',data);
+  if(!saved?.ok||!saved.folio)throw Error('No se pudo confirmar el guardado. Verifica la ficha antes de reintentar.');
+
+  notice.textContent='Guardado reportado; comprobando relectura…';
+  notice.hidden=false;
+  const loaded=await load();
+  const actual=loaded?rows.find(row=>String(row[10])===String(saved.folio)):null;
+  const verified=Array.isArray(saved.values)&&Array.isArray(actual)&&saved.values.length===actual.length&&saved.values.every((value,i)=>String(value??'')===String(actual[i]??''));
+  if(!verified){
+   el('error').textContent=notice.textContent='Guardado reportado, SIN VERIFICAR. No repitas la captura; revisa el folio '+saved.folio+'.';
+   return;
+  }
+  el('dialog').close();el('record').reset();
+  notice.textContent='Guardado y relectura en PostgreSQL comprobados · Folio '+saved.folio+' · Registro en fuente oficial Sheets pendiente de verificar.';
+  if(queueMode)reviewed.add(saved.folio);
+  const next=queueMode?nextRecord():null;
+  if(next)open(next,true);
+  else if(queueMode)notice.textContent+=' · Cola completada';
+ }catch(error){el('error').textContent=error.message;}
+ finally{saving=false;el('close').disabled=false;button.disabled=false;button.textContent=queueMode?'Guardar y siguiente':'Guardar';}
+};
+async function showAppointments(){
+ el('main-view').setAttribute('aria-pressed','false');
+ el('appointments-view').setAttribute('aria-pressed','true');
+ el('fichas').hidden=true; el('appointments').hidden=false;
+ const feedback=el('appointments-status'),list=el('appointments-list');
+ feedback.textContent='Consultando agenda oficial de Google Calendar…';list.replaceChildren();
+ try{
+  const result=await request('/api/calendar-live');
+  feedback.textContent=result.events.length+' eventos de los próximos 14 días · Google Calendar en vivo.';
+  const table=document.createElement('table'),head=table.createTHead().insertRow();
+  for(const title of ['Fecha y hora','Evento','Estado','Ficha BDC','Revisión']){const cell=document.createElement('th');cell.scope='col';cell.textContent=title;head.append(cell);}
+  const body=table.createTBody();
+  for(const event of result.events){
+   const row=body.insertRow();
+   for(const value of [new Date(event.start).toLocaleString('es-MX',{timeZone:'America/Mexico_City'}),event.title,event.status])row.insertCell().textContent=value;
+   const cell=row.insertCell();
+   if(event.link?.folio){const a=document.createElement('a');a.href='/modulo-02.html?folio='+encodeURIComponent(event.link.folio);a.textContent='Abrir ficha';cell.append(a);}else cell.textContent='Sin vínculo verificado';
+   row.insertCell().textContent=event.review+(event.link?.restricted?' · NO CONTACTAR':'');
+  }
+  if(result.events.length)list.append(table);
+ }catch(error){feedback.textContent='No se pudo consultar la agenda en vivo: '+error.message;}
+}
+el('main-view').onclick=()=>{
+ el('main-view').setAttribute('aria-pressed','true');
+ el('appointments-view').setAttribute('aria-pressed','false');
+ el('appointments').hidden=true;
+ el('fichas').hidden=false;
+};
+el('appointments-view').onclick=showAppointments;
+el('dialog').addEventListener('cancel',event=>{if(saving)event.preventDefault();});
+el('close').onclick=()=>{if(!saving)el('dialog').close();};
+el('new').onclick=()=>open(null);
+el('search').oninput=render;
+el('refresh').onclick=load;
+el('logout').onclick=async()=>{try{await request('/api/auth?action=logout',{});location.replace('/firebase-login.html?next='+encodeURIComponent(location.pathname+location.search));}catch(error){status.textContent=error.message;}};
+void load().then(()=>{
+ const folio=new URLSearchParams(location.search).get('folio');
+ if(!folio)return;
+ const selected=rows.find(row=>row[10]===folio);
+ if(selected)open(selected);
+ else if(rows.length)status.textContent='No se encontró la ficha para ese folio.';
+});
+</script></html>

@@ -22,3 +22,15 @@ const scenarios=[
 for (const [name,record,expected] of scenarios) {
   test(name,()=>assert.equal(blocksContact(record),expected));
 }
+
+test('revalidar teléfono, responsable y restricción antes de abrir el canal manual',async()=>{
+ const {verifyManualContact}=await import('../lib/m02-drafts.js');
+ const ficha=[...row('Cita','Revisar'),'', 'TEST'];
+ const db={query:async()=>({rows:[{values_json:ficha}]})};
+ const req={folio:'TEST',phone:ficha[1],owner:ficha[6]};
+ assert.deepEqual(await verifyManualContact(db,req),{allowed:true});
+ for(const patch of [{phone:'5555555554'},{owner:'Cambio'}])
+  await assert.rejects(verifyManualContact(db,{...req,...patch}),e=>e.status===409);
+ ficha[9]='NO CONTACTAR';
+ await assert.rejects(verifyManualContact(db,req),e=>e.status===409);
+});
