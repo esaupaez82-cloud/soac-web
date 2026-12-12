@@ -16,7 +16,18 @@ button.wa{background:#08634c;color:white;border:0;border-radius:10px;margin:6px 
 #record label{display:block;margin-bottom:12px}
 #whatsapp{position:static}
 }
-</style><link rel="stylesheet" href="/soac-premium.css"><main><header><div class="soac-brand"><img src="/soac-clasa.webp" alt="Automotriz CLASA Seminuevos" width="440" height="118"><a href="/portal-soac.html">Módulos SOAC</a></div><div><p class="brand">AUTOMOTRIZ CLASA® · SOAC® V4 MAESTRO PREMIUM</p><h1>Business Development Center (BDC) CLASA®</h1><p class="description">Ficha única, seguimiento y agenda</p></div><div><a href="/portal-soac.html">Módulos SOAC</a> · <a href="/modulo-01.html">Dirección</a> · <a href="/modulo-03.html">Inventario</a> · <a href="/modulo-10.html">Reportes</a> <button id="logout">Cerrar sesión</button></div></header><section><nav class="tools" aria-label="Vistas de Business Development Center (BDC) CLASA®"><button id="main-view" aria-pressed="true">Fichas</button><button id="appointments-view" aria-pressed="false">Citas registradas</button><a href="https://calendar.app.google/S1JFiGX2v1BHbWHY8" target="_blank" rel="noopener noreferrer">Agenda oficial de citas</a></nav><div id="fichas"><div id="metrics" class="bdc-metrics" aria-label="Indicadores operativos"></div><div class="workspace-links"><a href="https://automotriz-clasa-sitio-publico.vercel.app/asesor/index.html" target="_blank" rel="noopener noreferrer">Atención web al cliente</a><a href="/modulo-03.html">Inventario</a><a href="/modulo-10.html">Reportes</a></div><div class="tools"><input id="search" placeholder="Nombre, teléfono, correo, vehículo o folio" aria-label="Buscar ficha"><select id="filter" aria-label="Filtrar clientes"><option value="all">Todas las fichas</option><option value="work">Disponibles para seguimiento</option><option value="restricted">Con restricciones de seguimiento</option><option value="unclassified">Por clasificar</option><option value="COMPRA CONTADO">Compra de contado</option><option value="COMPRA FINANCIAMIENTO">Compra con financiamiento</option><option value="SOLO VENTA">Solo venta</option><option value="TOMA A CUENTA">Toma a cuenta</option><option value="CONSIGNACIÓN">Consignación (histórico)</option><option value="reactivation">Reactivaciones web pendientes</option><option value="noemail">Sin correo</option><option value="nonext">Sin próximo contacto</option></select><button id="queue" hidden>Trabajar siguiente ficha</button><button id="refresh">Actualizar</button><button id="new" class="primary" hidden>Nueva ficha</button></div><p id="save-result" role="status" hidden></p><p id="status" role="status">Cargando fichas…</p><p>La vista operativa consulta PostgreSQL. La conciliación con la hoja oficial todavía puede presentar diferencias; no dupliques clientes ni confirmes cambios en ambas fuentes sin cotejo.</p><button type="button" id="audit" hidden>Comprobar conciliación</button><p id="audit-result" role="status" hidden></p><div id="list"></div></div><div id="appointments" hidden><p>Contado y financiamiento: ofrecer cita desde el inicio. Solo venta y toma a cuenta: primero propuesta comercial autorizada y aceptada. Consignación: únicamente historial. Una cita se confirma únicamente con reserva real y Event ID.</p><p><a href="https://calendar.app.google/S1JFiGX2v1BHbWHY8" target="_blank" rel="noopener noreferrer">Abrir agenda pública de Automotriz CLASA®</a></p><p id="appointments-status" role="status"></p><div id="appointments-list"></div></div></section></main><dialog id="dialog"><form id="record"><h2 id="title"></h2><p id="summary"></p><div id="fields"></div><button type="button" hidden class="wa" id="show-chat" aria-controls="whatsapp" aria-expanded="false">Ver conversación · WhatsApp</button><p id="error" role="alert"></p><p class="section-label">Funciones de la ficha</p><div class="workspace-links"><a id="case-tracking" hidden>Seguimiento de la operación</a> <a id="payments-case" hidden>Pagos y Cobranza</a> <a id="financing-case" hidden>Gestión de Financiamiento</a> <a id="case-documents" hidden>Expediente Maestro</a> <a id="purchase-quote" hidden>Compra Inteligente</a> <a id="financing-quote" hidden>Cotizar financiamiento</a></div><section id="assessment"></section><button class="primary" id="save" type="submit">Guardar</button> <button id="close" type="button">Cerrar</button></form><fieldset id="whatsapp" hidden><legend>WhatsApp · borrador privado</legend><p>La conversación de este cliente aún no está conectada. No se han cargado mensajes.</p><button type="button" id="prepare">Preparar borrador con IA</button><p id="draft-status" role="status"></p><label>Borrador editable<textarea id="whatsapp-message" maxlength="1500"></textarea></label><a id="whatsapp-link" target="_blank" rel="noopener noreferrer">Abrir WhatsApp externo</a><p id="whatsapp-help">Borrador manual. No hay lectura de conversaciones ni envío automático integrado; el botón abre WhatsApp.</p></fieldset></dialog><script type="module">
+#finance-tools{background:white;border-radius:14px;padding:16px;margin:12px 0}
+#finance-tools:not([hidden]){display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr))}
+#finance-tools h2,#finance-tools p{grid-column:1/-1;margin:0}
+#finance-tools select{display:block;width:100%;min-width:0}
+</style><link rel="stylesheet" href="/soac-premium.css"><main><header><div class="soac-brand"><img src="/soac-clasa.webp" alt="Automotriz CLASA Seminuevos" width="440" height="118"><a href="/portal-soac.html">Módulos SOAC</a></div><div><p class="brand">AUTOMOTRIZ CLASA® · SOAC® V4 MAESTRO PREMIUM</p><h1>Business Development Center (BDC) CLASA®</h1><p class="description">Ficha única, seguimiento y agenda</p></div><div><a href="/portal-soac.html">Módulos SOAC</a> · <a href="/modulo-01.html">Dirección</a> · <a href="/modulo-03.html">Inventario</a> · <a href="/modulo-10.html">Reportes</a> <button id="logout">Cerrar sesión</button></div></header><section><nav class="tools" aria-label="Vistas de Business Development Center (BDC) CLASA®"><button id="main-view" aria-pressed="true">Fichas</button><button id="appointments-view" aria-pressed="false">Citas registradas</button><a href="https://calendar.app.google/S1JFiGX2v1BHbWHY8" target="_blank" rel="noopener noreferrer">Agenda oficial de citas</a></nav><div id="fichas"><div id="metrics" class="bdc-metrics" aria-label="Indicadores operativos"></div><div class="workspace-links"><a href="https://automotriz-clasa-sitio-publico.vercel.app/asesor/index.html" target="_blank" rel="noopener noreferrer">Atención web al cliente</a><a href="/modulo-03.html">Inventario</a><a href="/modulo-10.html">Reportes</a></div><div class="tools"><input id="search" placeholder="Nombre, teléfono, correo, vehículo o folio" aria-label="Buscar ficha"><select id="filter" aria-label="Filtrar clientes"><option value="all">Todas las fichas</option><option value="finance">Seguimiento financiero</option><option value="work">Disponibles para seguimiento</option><option value="restricted">Con restricciones de seguimiento</option><option value="unclassified">Por clasificar</option><option value="COMPRA CONTADO">Compra de contado</option><option value="COMPRA FINANCIAMIENTO">Compra con financiamiento</option><option value="SOLO VENTA">Solo venta</option><option value="TOMA A CUENTA">Toma a cuenta</option><option value="CONSIGNACIÓN">Consignación (histórico)</option><option value="reactivation">Reactivaciones web pendientes</option><option value="noemail">Sin correo</option><option value="nonext">Sin próximo contacto</option></select><button id="queue" hidden>Trabajar siguiente ficha</button><button id="refresh">Actualizar</button><button id="new" class="primary" hidden>Nueva ficha</button></div><p id="save-result" role="status" hidden></p><p id="status" role="status">Cargando fichas…</p><p>La vista operativa consulta PostgreSQL. La conciliación con la hoja oficial todavía puede presentar diferencias; no dupliques clientes ni confirmes cambios en ambas fuentes sin cotejo.</p><button type="button" id="audit" hidden>Comprobar conciliación</button><p id="audit-result" role="status" hidden></p><section id="finance-tools" hidden>
+<h2>Seguimiento financiero</h2>
+<p>Datos de la ficha BDC. Abre Gestión de Financiamiento para verificar el estado informado por cada financiera.</p>
+<label>Financiera <select id="bank"></select></label>
+<label>Responsable <select id="manager"></select></label>
+<label>Etapa comercial <select id="commercial"></select></label>
+<label>Acción <select id="pending"><option value="">Todas</option><option value="missing">Sin siguiente acción</option><option value="undated">Sin fecha de contacto</option><option value="assigned">Acción registrada</option></select></label>
+</section><div id="list"></div></div><div id="appointments" hidden><p>Contado y financiamiento: ofrecer cita desde el inicio. Solo venta y toma a cuenta: primero propuesta comercial autorizada y aceptada. Consignación: únicamente historial. Una cita se confirma únicamente con reserva real y Event ID.</p><p><a href="https://calendar.app.google/S1JFiGX2v1BHbWHY8" target="_blank" rel="noopener noreferrer">Abrir agenda pública de Automotriz CLASA®</a></p><p id="appointments-status" role="status"></p><div id="appointments-list"></div></div></section></main><dialog id="dialog"><form id="record"><h2 id="title"></h2><p id="summary"></p><div id="fields"></div><button type="button" hidden class="wa" id="show-chat" aria-controls="whatsapp" aria-expanded="false">Ver conversación · WhatsApp</button><p id="error" role="alert"></p><p class="section-label">Funciones de la ficha</p><div class="workspace-links"><a id="case-tracking" hidden>Seguimiento de la operación</a> <a id="payments-case" hidden>Pagos y Cobranza</a> <a id="financing-case" hidden>Gestión de Financiamiento</a> <a id="case-documents" hidden>Expediente Maestro</a> <a id="purchase-quote" hidden>Compra Inteligente</a> <a id="financing-quote" hidden>Cotizar financiamiento</a></div><section id="assessment"></section><button class="primary" id="save" type="submit">Guardar</button> <button id="close" type="button">Cerrar</button></form><fieldset id="whatsapp" hidden><legend>WhatsApp · borrador privado</legend><p>La conversación de este cliente aún no está conectada. No se han cargado mensajes.</p><button type="button" id="prepare">Preparar borrador con IA</button><p id="draft-status" role="status"></p><label>Borrador editable<textarea id="whatsapp-message" maxlength="1500"></textarea></label><a id="whatsapp-link" target="_blank" rel="noopener noreferrer">Abrir WhatsApp externo</a><p id="whatsapp-help">Borrador manual. No hay lectura de conversaciones ni envío automático integrado; el botón abre WhatsApp.</p></fieldset></dialog><script type="module">
 const el=id=>document.getElementById(id);
 const status=el('status');
 let rows=[], canWrite=false, selected, queueMode=false, draftVersion=0, saving=false;
@@ -53,18 +64,39 @@ async function request(path,body){
  if(!response.ok)throw Error(data.error||'No se pudo completar la operación.');
  return data;
 }
+const financeRow=r=>Boolean(String(r[11]||'').trim()||String(r[12]||'').trim()||/financiamiento/i.test(r[3]||''));
+const financeFilters=[['bank',11],['manager',6],['commercial',4]];
+function setupFinance(){
+ const financial=rows.filter(financeRow);
+ for(const [id,col] of financeFilters){
+  const select=el(id),previous=select.value;
+  const values=[...new Set(financial.map(r=>String(r[col]||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es'));
+  select.replaceChildren(new Option('Todos',''),...values.map(v=>new Option(v,v)));
+  if(values.includes(previous))select.value=previous;
+  select.onchange=render;
+ }
+ el('pending').onchange=render;
+}
+function financeMatch(row){
+ if(!financeRow(row)||financeFilters.some(([id,col])=>el(id).value && el(id).value!==String(row[col]||'').trim()))return false;
+ const mode=el('pending').value;
+ if(mode==='undated')return !blocked(row)&&!String(row[7]||'').trim();
+ if(mode==='missing')return !blocked(row)&&!String(row[5]||'').trim();
+ return !mode||Boolean(String(row[5]||'').trim());
+}
 function render(){
  const term=el('search').value.trim().toLowerCase();
  const category=el('filter').value;
+ el('finance-tools').hidden=category!=='finance';
  const metrics=el('metrics');metrics.replaceChildren();for(const [label,count] of [['Fichas BDC',rows.length],['Seguimiento permitido',rows.filter(r=>!blocked(r)).length],['Reactivaciones web',rows.filter(r=>/SOLICITUD WEB DE REACTIVACI[ÓO]N [0-9a-f-]{36}/i.test(String(r[5]??''))).length],['Sin correo',rows.filter(r=>!String(r[18]??'').trim()).length],['Sin próximo contacto',rows.filter(r=>!blocked(r)&&!String(r[7]??'').trim()).length],['Con restricciones',rows.filter(blocked).length]]){const b=document.createElement('div'),n=document.createElement('strong'),t=document.createElement('span');n.textContent=String(count);t.textContent=label;b.append(n,t);metrics.append(b);}
  const matches=rows.filter(row=>{
   const operation=String(row[3]??'').normalize('NFD').replace(/\p{Diacritic}/gu,'').trim().toUpperCase();
   const filterOperation=category.normalize('NFD').replace(/\p{Diacritic}/gu,'').toUpperCase();
-  const matchesCategory=category==='all'||(category==='work'&&!blocked(row))||(category==='restricted'&&blocked(row))||
+  const matchesCategory=(category==='finance'&&financeMatch(row))||category==='all'||(category==='work'&&!blocked(row))||(category==='restricted'&&blocked(row))||
    (category==='unclassified'&&(!operation||/POR CLASIFICAR|POR IDENTIFICAR|POR DEFINIR/.test(operation)))||(category==='reactivation'&&/SOLICITUD WEB DE REACTIVACI[ÓO]N [0-9a-f-]{36}/i.test(String(row[5]??'')))||(category==='noemail'&&!String(row[18]??'').trim())||(category==='nonext'&&!blocked(row)&&!String(row[7]??'').trim())||operation===filterOperation;
   return matchesCategory&&[0,1,2,3,10,18].some(i=>String(row[i]||'').toLowerCase().includes(term));
  });
- el('queue').hidden=!canWrite;
+ el('queue').hidden=!canWrite||category==='finance';
  el('queue').disabled=!nextRecord();
  status.textContent=matches.length+' de '+rows.length+' fichas';
  el('list').replaceChildren(...matches.map(row=>{
@@ -74,6 +106,17 @@ function render(){
    const line=document.createElement(index===0?'h2':'p');
    line.textContent=index===0?(row[col]||'Ficha sin nombre'):labels[index]+': '+(row[col]||'—');
    details.append(line);
+  }
+  if(category==='finance'){
+   const bank=document.createElement('p');
+   bank.textContent='Financiera · '+(row[11]||'Por confirmar');
+   details.append(bank);
+   if(row[10]){
+    const link=document.createElement('a');
+    link.href='/modulo-07.html?folio='+encodeURIComponent(row[10]);
+    link.textContent='Gestión de Financiamiento';
+    details.append(link);
+   }
   }
   const button=document.createElement('button');
   button.textContent='Ver ficha';
@@ -91,7 +134,7 @@ function render(){
 async function load(){
  try{
   const result=await request('/api/m02?source=main');
-  rows=result.values.slice(1);
+  rows=result.values.slice(1);setupFinance();
   canWrite=result.write===true;
   el('new').hidden=!canWrite;
   el('audit').hidden=!canWrite;

@@ -11,7 +11,9 @@ with sync_playwright() as p:
   errors=[]
   page.on("pageerror",lambda e:errors.append(str(e)))
   row=['Cliente de prueba','5555555555','Versa','Compra','Cita','Revisar cita','Equipo A','','','','PRUEBA-1']+['']*16
+  row[11]='Financiera A'
   denied=row.copy()
+  denied[11]='Financiera B'
   denied[9]='NO CONTACTAR'
   denied[10]='PRUEBA-2'
   posts=[]
@@ -31,7 +33,15 @@ with sync_playwright() as p:
   page.goto('https://test.invalid/modulo-02.html')
   chat=page.locator('button.wa:not(#show-chat)')
   assert chat.count()==1,(errors,page.locator('body').inner_text()[:200])
+  page.locator('#filter').select_option('finance')
+  page.locator('#bank').select_option('Financiera B')
+  assert page.locator('article').count()==1 and chat.count()==0
+  page.locator('#pending').select_option('undated')
+  assert page.locator('article').count()==0
+  page.locator('#bank').select_option('Financiera A')
+  assert page.locator('article a').first.get_attribute('href').endswith('folio=PRUEBA-1')
   chat.click()
+  if width==1280:page.screenshot(path='/tmp/ficha-prueba.png')
   assert page.locator('#whatsapp').is_visible()
   assert page.locator('#dialog').evaluate('d=>d.scrollWidth<=d.clientWidth+1')
   page.get_by_text('Limpiar',exact=True).click()
