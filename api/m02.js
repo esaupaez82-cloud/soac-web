@@ -1,7 +1,7 @@
 import {database, session} from '../lib/m02-providers.js';
 import {handleJson, failure} from '../lib/m02-session.js';
 
-import {prepareDraft} from '../lib/m02-drafts.js';
+import {prepareDraft,verifyManualContact} from '../lib/m02-drafts.js';
 import {writeFicha} from '../lib/m02-writes.js';
 import {readReconciliation} from '../lib/m02-reconciliation.js';
 
@@ -16,6 +16,7 @@ export default function m02(req, res) {
       if (!user.write) throw failure(403, 'La cuenta tiene acceso de consulta.');
       if (!req.is('application/json')) throw failure(415, 'Formato inválido.');
       const action = params.get('action') || 'edit';
+      if (action === 'contact-check') return verifyManualContact(database,req.body);
       if (action === 'draft') return prepareDraft(database, req.body);
       return writeFicha(database, user.uid, action, req.body);
     }

@@ -27,7 +27,7 @@ button.wa{background:#08634c;color:white;border:0;border-radius:10px;margin:6px 
 <label>Responsable <select id="manager"></select></label>
 <label>Etapa comercial <select id="commercial"></select></label>
 <label>Acción <select id="pending"><option value="">Todas</option><option value="missing">Sin siguiente acción</option><option value="undated">Sin fecha de contacto</option><option value="assigned">Acción registrada</option></select></label>
-</section><div id="list"></div></div><div id="appointments" hidden><p>Contado y financiamiento: ofrecer cita desde el inicio. Solo venta y toma a cuenta: primero propuesta comercial autorizada y aceptada. Consignación: únicamente historial. Una cita se confirma únicamente con reserva real y Event ID.</p><p><a href="https://calendar.app.google/S1JFiGX2v1BHbWHY8" target="_blank" rel="noopener noreferrer">Abrir agenda pública de Automotriz CLASA®</a></p><p id="appointments-status" role="status"></p><div id="appointments-list"></div></div></section></main><dialog id="dialog"><form id="record"><h2 id="title"></h2><p id="summary"></p><div id="fields"></div><button type="button" hidden class="wa" id="show-chat" aria-controls="whatsapp" aria-expanded="false">Ver conversación · WhatsApp</button><p id="error" role="alert"></p><p class="section-label">Funciones de la ficha</p><div class="workspace-links"><a id="case-tracking" hidden>Seguimiento de la operación</a> <a id="payments-case" hidden>Pagos y Cobranza</a> <a id="financing-case" hidden>Gestión de Financiamiento</a> <a id="case-documents" hidden>Expediente Maestro</a> <a id="purchase-quote" hidden>Compra Inteligente</a> <a id="financing-quote" hidden>Cotizar financiamiento</a></div><section id="assessment"></section><button class="primary" id="save" type="submit">Guardar</button> <button id="close" type="button">Cerrar</button></form><fieldset id="whatsapp" hidden><legend>WhatsApp · borrador privado</legend><p>La conversación de este cliente aún no está conectada. No se han cargado mensajes.</p><button type="button" id="prepare">Preparar borrador con IA</button><p id="draft-status" role="status"></p><label>Borrador editable<textarea id="whatsapp-message" maxlength="1500"></textarea></label><a id="whatsapp-link" target="_blank" rel="noopener noreferrer">Abrir WhatsApp externo</a><p id="whatsapp-help">Borrador manual. No hay lectura de conversaciones ni envío automático integrado; el botón abre WhatsApp.</p></fieldset></dialog><script type="module">
+</section><div id="list"></div></div><div id="appointments" hidden><p>Contado y financiamiento: ofrecer cita desde el inicio. Solo venta y toma a cuenta: primero propuesta comercial autorizada y aceptada. Consignación: únicamente historial. Una cita se confirma únicamente con reserva real y Event ID.</p><p><a href="https://calendar.app.google/S1JFiGX2v1BHbWHY8" target="_blank" rel="noopener noreferrer">Abrir agenda pública de Automotriz CLASA®</a></p><p id="appointments-status" role="status"></p><div id="appointments-list"></div></div></section></main><dialog id="dialog"><form id="record"><h2 id="title"></h2><p id="summary"></p><div id="fields"></div><button type="button" hidden class="wa" id="show-chat" aria-controls="whatsapp" aria-expanded="false">Ver conversación · WhatsApp</button><p id="error" role="alert"></p><p class="section-label">Funciones de la ficha</p><div class="workspace-links"><a id="case-tracking" hidden>Seguimiento de la operación</a> <a id="payments-case" hidden>Pagos y Cobranza</a> <a id="financing-case" hidden>Gestión de Financiamiento</a> <a id="case-documents" hidden>Expediente Maestro</a> <a id="purchase-quote" hidden>Compra Inteligente</a> <a id="financing-quote" hidden>Cotizar financiamiento</a></div><section id="assessment"></section><button class="primary" id="save" type="submit">Guardar</button> <button id="close" type="button">Cerrar</button></form><fieldset id="whatsapp" hidden><legend>WhatsApp · borrador privado</legend><p>La conversación de este cliente aún no está conectada. No se han cargado mensajes.</p><button type="button" id="prepare">Preparar borrador con IA</button><p id="draft-status" role="status"></p><label>Borrador editable<textarea id="whatsapp-message" maxlength="1500"></textarea></label><button type="button" id="whatsapp-link">Verificar y abrir WhatsApp externo</button><p id="whatsapp-help">Borrador manual. No hay lectura de conversaciones ni envío automático integrado; el botón abre WhatsApp.</p></fieldset></dialog><script type="module">
 const el=id=>document.getElementById(id);
 const status=el('status');
 let rows=[], canWrite=false, selected, queueMode=false, draftVersion=0, saving=false;
@@ -160,13 +160,14 @@ function clearChat(){
  el('show-chat').setAttribute('aria-expanded','false');
  el('whatsapp-message').value='';
  el('whatsapp-message').oninput=null;
- el('whatsapp-link').removeAttribute('href');
+ el('whatsapp-link').onclick=null;
  el('draft-status').textContent='';
 }
 el('dialog').addEventListener('close',()=>{if(!el('dialog').open)clearChat();});
 el('show-chat').onclick=()=>{
  if(!canWrite || !selected?.[10] || blocked(selected) || !whatsappNumber(selected[1]))return;
  const show=el('whatsapp').hidden;
+ if(!show)draftVersion++;
  el('whatsapp').hidden=!show;
  el('show-chat').setAttribute('aria-expanded',String(show));
  if(show)el('whatsapp-message').focus();
@@ -239,7 +240,7 @@ function open(row,queue=false){
   label.textContent='Etapa';
   label.append(picker);
   fields.append(label);
-  picker.onchange=()=>{el('whatsapp-message').value='';el('whatsapp-message').oninput?.();};
+  picker.onchange=()=>{draftVersion++;el('whatsapp-message').value='';el('whatsapp-message').oninput?.();};
  }
  const panel=el('assessment');
  const heading=document.createElement('h3');
@@ -267,9 +268,26 @@ function open(row,queue=false){
   const draft=el('whatsapp-message');
   const link=el('whatsapp-link');
   draft.value='Hola, '+(row[0]||'')+'. Te saludo de Automotriz CLASA. ¿Podemos dar seguimiento a tu consulta?';
-  const updateLink=()=>{
-   if(draft.value.trim())link.href='https://wa.me/'+number+'?text='+encodeURIComponent(draft.value);
-   else link.removeAttribute('href');
+  const updateLink=()=>{link.disabled=!draft.value.trim();};
+  link.onclick=async()=>{
+   const version=++draftVersion;
+   const feedback=el('draft-status');
+   const samePanel=()=>version===draftVersion&&el('dialog').open&&selected===row&&!el('whatsapp').hidden;
+   const pending=()=>{
+    const current=row.slice();
+    current[4]=form.stage.value;current[5]=task.value;current[24]=form.outcome.value;
+    return !samePanel()||blocked(current)||form.owner.value!==row[6]||!draft.value.trim();
+   };
+   if(pending()){feedback.textContent='Revisa los cambios y las restricciones antes de contactar.';return;}
+   link.disabled=true;
+   feedback.textContent='Verificando contacto…';
+   try{
+    const {allowed}=await request('/api/m02?action=contact-check',{folio:row[10],phone:String(row[1]),owner:row[6]});
+    if(allowed!==true||pending())throw Error('No se pudo verificar el contacto.');
+    feedback.textContent='Revisa el mensaje en WhatsApp antes de enviarlo.';
+    window.open('https://wa.me/'+number+'?text='+encodeURIComponent(draft.value),'_blank','noopener,noreferrer');
+   }catch(error){if(samePanel())feedback.textContent=error.message;}
+   finally{if(selected===row)updateLink();}
   };
   draft.oninput=updateLink;
   updateLink();
@@ -289,7 +307,7 @@ async function prepare(){
  const message=el('whatsapp-message');
  const initial=message.value;
  feedback.textContent='Preparando borrador…';
- if(!initial)el('whatsapp-link').removeAttribute('href');
+ if(!initial)el('whatsapp-link').disabled=true;
  try{
   const {draft}=await request('/api/m02?action=draft',{folio:selected[10],stage});
   if(version!==draftVersion||!el('dialog').open)return;

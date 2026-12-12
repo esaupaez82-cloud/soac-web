@@ -17,11 +17,16 @@ with sync_playwright() as p:
   denied[9]='NO CONTACTAR'
   denied[10]='PRUEBA-2'
   posts=[]
+  attempts=[]
   def stub(route):
    req=route.request
    path=urlparse(req.url).path
    if path=='/api/m02':
     if req.method=='POST':
+     if 'contact-check' in req.url:
+      return route.fulfill(status=409,json={'error':'Contacto restringido'})
+     attempts.append(req.post_data_json)
+     if len(attempts)==1:return route.fulfill(status=503,json={'error':'Error de prueba'})
      posts.append(req.post_data_json)
      for c in posts[-1]['changes']: row[c['column']]=c['value']
      return route.fulfill(json={'ok':True,'folio':row[10],'values':row})
@@ -44,15 +49,21 @@ with sync_playwright() as p:
   if width==1280:page.screenshot(path='/tmp/ficha-prueba.png')
   assert page.locator('#whatsapp').is_visible()
   assert page.locator('#dialog').evaluate('d=>d.scrollWidth<=d.clientWidth+1')
+  page.locator('#whatsapp-link').click()
+  page.get_by_text('Contacto restringido',exact=True).wait_for()
+  assert len(page.context.pages)==1
   page.get_by_text('Limpiar',exact=True).click()
   page.locator('#save').click()
-  assert not posts
+  assert not attempts
   page.locator('#close').click()
   page.get_by_text('Ver ficha',exact=True).first.click()
   task=page.locator('[name=nextAction]')
   assert task.input_value()=='Revisar cita' and not page.locator('#whatsapp').is_visible()
   task.fill('Verificar documentos')
   page.locator('[name=outcome]').fill('Documentación pendiente')
+  page.locator('#save').click()
+  page.get_by_text('Error de prueba',exact=True).wait_for()
+  assert task.input_value()=='Verificar documentos' and row[5]=='Revisar cita'
   page.locator('#save').click()
   page.locator('#dialog').wait_for(state='hidden')
   assert len(posts)==1 and row[5]=='Verificar documentos' and row[24]=='Documentación pendiente' and not errors,errors
