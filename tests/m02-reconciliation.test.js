@@ -13,3 +13,17 @@ const scenarios=[
   ['sin PII',[row('5555555555')],[row('5555555555')],v=>!JSON.stringify(v).includes('5555555555')&&!JSON.stringify(v).includes('Prueba')]
 ];
 for (const [name,a,b,check] of scenarios) test(name,()=>assert.ok(check(reconcile(a,b))));
+
+{
+ const {operationalDifferences}=await import('../lib/m02-reconciliation.js');
+ const original=['Prueba','5555555555','','','Cita','Pendiente','','','','','TEST'];
+ const changed=original.slice();
+ changed[5]='Revisar';
+ const review=[];
+ operationalDifferences([original],[changed],review);
+ if(JSON.stringify(review)!=='[{"folio":"TEST","fields":["nextAction"]}]')throw Error('Unexpected review');
+ if('review' in operationalDifferences([original],[changed]))throw Error('Private review in metrics');
+ changed[0]='Distinto';
+ operationalDifferences([original],[changed],review);
+ if(review.length!==1)throw Error('Identity conflict');
+}

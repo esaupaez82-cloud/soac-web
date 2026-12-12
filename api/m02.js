@@ -22,7 +22,7 @@ export default function m02(req, res) {
     if (req.method !== 'GET') throw failure(405, 'Método no permitido.');
     if (params.get('action') === 'reconcile') {
       if (!user.write) throw failure(403, 'Se requiere permiso de edición para esta auditoría.');
-      return readReconciliation(database);
+      return readReconciliation(database,process.env,user.uid);
     }
     const source = params.get('source') || 'main';
     const queries = {
