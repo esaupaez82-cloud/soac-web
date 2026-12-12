@@ -15,6 +15,14 @@ with sync_playwright() as p:
   card=page.locator('.cl-car').filter(has_text='106,939')
   assert card.count()==1
   assert '62,650' in card.inner_text()
+  assert page.locator('.cl-car').count()==2
+  assert len(set(page.get_by_text('Solicitar información',exact=True).evaluate_all('links=>links.map(a=>a.href)')))==2
+  assert card.get_by_text('Agendar mi visita').get_attribute('href')=='https://calendar.app.google/S1JFiGX2v1BHbWHY8'
+  assert card.get_by_text('Solicitar información').get_attribute('href').startswith('https://wa.me/525560926407?')
+  assert page.evaluate('document.documentElement.scrollWidth<=document.documentElement.clientWidth')
+  card.scroll_into_view_if_needed()
+  page.wait_for_function("document.querySelector('.cl-car img')?.naturalWidth > 0")
+  page.screenshot(path=f'/tmp/catalogo-{w}.png')
   card.locator('img').tap()
   dlg=page.locator('dialog.cl-gallery')
   dlg.wait_for()
