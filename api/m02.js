@@ -30,10 +30,13 @@ export default function m02(req, res) {
       a0:'SELECT values_json, id AS position FROM soac_m02.citas'
     };
     if (!Object.hasOwn(queries, source)) throw failure(400, 'Origen inválido.');
+    const scope=req.bdcScope&&!req.bdcScope.supervisor?req.bdcScope:null;
+    if(scope&&source!=='main')throw failure(403,'Consulta no autorizada.');
+    const sql=queries[source]+(scope?' WHERE folio=ANY($2::text[])':'');
     const result = await database.query(
       'SELECT labels AS values_json, 0 AS position FROM soac_m02.source_headers WHERE source = $1 ' +
-      'UNION ALL ' + queries[source] + ' ORDER BY position',
-      [source]
+      'UNION ALL ' + sql + ' ORDER BY position',
+      scope?[source,scope.folios]:[source]
     );
     return {values:result.rows.map(row => row.values_json), write:user.write, expiresAt:user.expiresAt};
   });
