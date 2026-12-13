@@ -19,6 +19,7 @@ import inventoryAdmin, {inventoryWriteAvailable,probeInventoryRegistration} from
 import {generateDraft} from '../lib/m02-drafts.js';
 import {database,session} from '../lib/m02-providers.js';
 import {installCaseIntegrations} from '../lib/bdc-case-integrations.js';
+import {installScopedAccess} from '../lib/bdc-scoped-access.js';
 import {readReconciliation} from '../lib/m02-reconciliation.js';
 import {recoverVerified,previewUnidentified,syncApprovedRouting} from '../lib/m02-recovery-once.js';
 
@@ -26,6 +27,7 @@ const app = express();
 app.disable('x-powered-by');
 installCaseIntegrations(app,{database,session,raw:express.raw,json:express.json});
 app.use(express.json({limit:'64kb'}));
+installScopedAccess(app,{database,session});
 app.get('/api/catalogo', catalogInventory);
 app.all('/api/inventario', inventoryAdmin);
 app.get('/modulo-03.html', (_req, res) => res.set('Cache-Control', 'no-store').sendFile(fileURLToPath(new URL('../public/inventario-soac.html', import.meta.url))));
