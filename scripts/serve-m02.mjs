@@ -17,12 +17,14 @@ import financingQuotes, {probeQuoteStorage} from '../api/financing-quotes.js';
 import catalogInventory from '../api/catalog-inventory.js';
 import inventoryAdmin, {inventoryWriteAvailable,probeInventoryRegistration} from '../api/inventory-admin.js';
 import {generateDraft} from '../lib/m02-drafts.js';
-import {database} from '../lib/m02-providers.js';
+import {database,session} from '../lib/m02-providers.js';
+import {installCaseIntegrations} from '../lib/bdc-case-integrations.js';
 import {readReconciliation} from '../lib/m02-reconciliation.js';
 import {recoverVerified,previewUnidentified,syncApprovedRouting} from '../lib/m02-recovery-once.js';
 
 const app = express();
 app.disable('x-powered-by');
+installCaseIntegrations(app,{database,session,raw:express.raw,json:express.json});
 app.use(express.json({limit:'64kb'}));
 app.get('/api/catalogo', catalogInventory);
 app.all('/api/inventario', inventoryAdmin);
