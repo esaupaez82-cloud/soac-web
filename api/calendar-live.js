@@ -32,6 +32,8 @@ export default function calendarLive(req,res){
  return handleJson(res,async()=>{
   session.requireSetup();await session.get(req);
   if(req.method!=='GET')throw failure(405,'Método no permitido.');
-  return readLiveCalendar();
+  const data=await readLiveCalendar();
+  if(req.bdcScope&&!req.bdcScope.supervisor){const allowed=new Set(req.bdcScope.folios);data.events=data.events.filter(e=>e.link?.folio&&allowed.has(e.link.folio));}
+  return data;
  });
 }
