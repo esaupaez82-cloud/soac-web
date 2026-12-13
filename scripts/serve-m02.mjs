@@ -4,6 +4,7 @@ import {fileURLToPath} from 'node:url';
 import auth from '../api/auth.js';
 import customerPortal from '../api/customer-portal.js';
 import m02 from '../api/m02.js';
+import webIntake from '../api/web-intake.js';
 import calendarLive,{readLiveCalendar} from '../api/calendar-live.js';
 import caseTracking, {probeTracking} from '../api/case-tracking.js';
 import directionOverview, {readDirection} from '../api/direction-overview.js';
@@ -57,6 +58,7 @@ app.get('/mi-espacio-clasa.html',(_req,res)=>res.set('Cache-Control','no-store')
 app.all('/api/customer-portal',customerPortal);
 app.all('/api/auth', auth);
 app.all('/api/m02', m02);
+app.all('/api/web-intake', webIntake);
 app.all('/api/calendar-live',calendarLive);
 const port = Number(process.env.PORT || 10000);
 app.listen(port, '0.0.0.0', async () => {
