@@ -13,3 +13,15 @@ const scenarios=[
   ['sin PII',[row('5555555555')],[row('5555555555')],v=>!JSON.stringify(v).includes('5555555555')&&!JSON.stringify(v).includes('Prueba')]
 ];
 for (const [name,a,b,check] of scenarios) test(name,()=>assert.ok(check(reconcile(a,b))));
+
+test('control de contacto distinto impide paridad',()=>{
+  const a=row('5555555555'), b=[...a];
+  a[9]='NO CONTACTAR';
+  const result=reconcile([a],[b]);
+  assert.equal(result.parity,false);
+  assert.equal(result.differingOperationalFields,1);
+});
+test('control de contacto idéntico conserva paridad',()=>{
+  const a=row('5555555555'); a[9]='NO CONTACTAR';
+  assert.equal(reconcile([a],[[...a]]).parity,true);
+});
