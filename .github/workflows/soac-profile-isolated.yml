@@ -1,0 +1,28 @@
+name: SOAC profile isolated tests
+on:
+  push:
+    branches: [fix/clasa-financing-profile-20261209]
+    paths:
+      - 'lib/public-profile.js'
+      - 'lib/web-intake.js'
+      - 'lib/m02-session.js'
+      - 'tests/public-profile.test.js'
+      - '.github/workflows/soac-profile-isolated.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: soac-profile-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  profile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify Node runtime
+        run: node --version && node -e "if (+process.versions.node.split('.')[0] < 20) process.exit(1)"
+      - name: Run synthetic profile tests (no secrets or service credentials)
+        run: node --test tests/public-profile.test.js
