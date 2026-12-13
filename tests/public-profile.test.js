@@ -73,3 +73,13 @@ test('diverged official and mirror profiles require review without writes',()=>{
  const diverged=[...wanted];diverged[5]='ACCION DIFERENTE';
  assert.equal(existingProfile(wanted,[wanted],[diverged]).mode,'review');
 });
+
+test('same stable profile ID cannot confirm a different vehicle or consent version',async()=>{
+ const f=fixture();f.seed(wanted);
+ const changed=await registerVerifiedProfile(f.pool,f.source,claims,{...input,vehicle:'Otra unidad sintética'},config,now);
+ assert.equal(changed.status,'NO REGISTRADO');
+ const newer={...config,version:'TEST-NEW'};
+ const changedNotice=await registerVerifiedProfile(f.pool,f.source,claims,{...input,privacyVersion:newer.version},newer,now);
+ assert.equal(changedNotice.status,'NO REGISTRADO');
+ assert.deepEqual(f.state(),{official:1,stored:1,appends:0,audits:0});
+});
