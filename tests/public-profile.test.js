@@ -68,3 +68,9 @@ test('identity conflict does not write',async()=>{
  const f=fixture(),existing=[...wanted];existing[0]='Other fixture';existing[18]='other@gmail.com';existing[10]='EXISTING-FOLIO';f.seed(existing);
  assert.equal((await run(f)).status,'NO REGISTRADO');assert.deepEqual(f.state(),{official:1,stored:1,appends:0,audits:0});
 });
+
+test('rejects identical identity with divergent official and mirror fields',()=>{
+ const official=[...wanted], mirror=[...wanted];
+ mirror[5]='FOLLOW-UP UPDATED IN MIRROR';
+ assert.equal(decideWebIntake(wanted,[official],[mirror]).mode,'review');
+});
