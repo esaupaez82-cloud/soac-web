@@ -2,12 +2,6 @@ name: SOAC profile isolated tests
 on:
   push:
     branches: [fix/clasa-financing-profile-20261209]
-    paths:
-      - 'lib/public-profile.js'
-      - 'lib/web-intake.js'
-      - 'lib/m02-session.js'
-      - 'tests/public-profile.test.js'
-      - '.github/workflows/soac-profile-isolated.yml'
   workflow_dispatch:
 permissions:
   contents: read
