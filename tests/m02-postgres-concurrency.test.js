@@ -41,5 +41,33 @@ test('real PostgreSQL: simultaneous same-request writes, durable readback and au
   assert.equal((await pool.query('SELECT * FROM soac_m02.audit_events')).rowCount,2);
   assert.deepEqual((await pool.query('SELECT values_json FROM soac_m02.fichas ORDER BY id')).rows.map(x=>x.values_json),official);
   console.log('QA: 8 simultaneous requests, 1 append, 1 record, 1 audit; conflicting retry blocked; lost acknowledgement recovered; 2 final rows and audits match.');
+  // Actual SQL operator writer, inside real PostgreSQL transaction.
+  const {syncOperatorEdit}=await import('../lib/m02-operator-sync.js');
+  await pool.query('ALTER TABLE soac_m02.fichas ADD COLUMN updated_at timestamptz DEFAULT now()');
+  let editWrites=0, lost=false;
+  source.update=async(folio,previous,next,columns)=>{
+   const i=official.findIndex(r=>r[10]===folio);
+   assert.deepEqual(official[i],previous);assert.deepEqual(columns,[5]);
+   official[i]=[...next];editWrites++;
+   if(lost){lost=false;throw Error('QA lost acknowledgement')}
+  };
+  const body={folio:expected[10],changes:[{column:5,previous:expected[5],value:'QA updated next action'}]};
+  const edited=await syncOperatorEdit(pool,'qa-only',body,source);
+  assert.equal(edited.verifiedSources,true);assert.equal(editWrites,1);
+  const nextBody={folio:expected[10],changes:[{column:5,previous:'QA updated next action',value:'QA recovery next action'}]};
+  lost=true;await assert.rejects(syncOperatorEdit(pool,'qa-only',nextBody,source));
+  assert.equal((await pool.query('SELECT values_json FROM soac_m02.fichas WHERE folio=$1',[expected[10]])).rows[0].values_json[5],'QA updated next action');
+  const recovered=await syncOperatorEdit(pool,'qa-only',nextBody,source);
+  assert.equal(recovered.verifiedSources,true);assert.equal(editWrites,2);
+  assert.equal((await pool.query('SELECT * FROM soac_m02.audit_events')).rowCount,4);
+  // Unauthorized/invalid field mutation must never reach official source.
+  await assert.rejects(syncOperatorEdit(pool,'qa-only',{folio:expected[10],changes:[{column:10,previous:expected[10],value:'bad'}]},source),{status:400});
+  assert.equal(editWrites,2);
+  // Conflicting official change must not be overwritten.
+  official[0][9]='QA external change';
+  await assert.rejects(syncOperatorEdit(pool,'qa-only',{folio:expected[10],changes:[{column:5,previous:'QA recovery next action',value:'must not overwrite'}]},source),{status:409});
+  assert.equal(editWrites,2);
+  console.log('QA operator: actual SQL edit, lost acknowledgement recovery without second source write, protected field rejected, divergent source blocked, four audit events.');
+
  }finally{await pool.end()}
 });
