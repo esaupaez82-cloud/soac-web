@@ -6,6 +6,19 @@ let auth;
 let pending;
 let cached;
 let expires = 0;
+let lastRead = 0;
+let retryAfter = 0;
+const freshFor = 15000;
+const maxAge = 60000;
+const retryDelay = 5000;
+const transientCodes = new Set(['ETIMEDOUT', 'ECONNRESET', 'ECONNREFUSED', 'EAI_AGAIN']);
+
+function transient(error) {
+  const status = error.response?.status;
+  return status === 429 || (status >= 500 && status < 600) ||
+    transientCodes.has(error.code) || error.name === 'TimeoutError' ||
+    error.name === 'AbortError';
+}
 
 async function readInventory() {
   auth ??= new GoogleAuth({
@@ -21,18 +34,34 @@ async function readInventory() {
   if (!Array.isArray(data.values) || !data.values.length) throw Error('Missing inventory data');
   const [headers, ...rows] = data.values;
   cached = publicInventory(headers, rows);
-  expires = Date.now() + 15000;
+  lastRead = Date.now();
+  expires = lastRead + freshFor;
+  retryAfter = 0;
   return cached;
 }
 
 export default async function catalogInventory(_req, res) {
   res.set('Access-Control-Allow-Origin', 'https://automotriz-clasa-sitio-publico.vercel.app');
   res.set('Cache-Control', 'no-store');
+  const now = Date.now();
+
+  if (now < retryAfter && cached && now - lastRead < maxAge) {
+    res.set('X-SOAC-Inventory', 'last-verified');
+    return res.json({vehicles: cached});
+  }
+
   try {
-    if (Date.now() >= expires) pending ??= readInventory().finally(() => { pending = undefined; });
+    if (now >= expires) pending ??= readInventory().finally(() => { pending = undefined; });
     const vehicles = pending ? await pending : cached;
-    res.json({vehicles});
-  } catch {
-    res.status(503).json({error: 'El inventario no está disponible en este momento.'});
+    return res.json({vehicles});
+  } catch (error) {
+    const failedAt = Date.now();
+    if (transient(error) && cached && failedAt - lastRead < maxAge) {
+      retryAfter = failedAt + retryDelay;
+      res.set('X-SOAC-Inventory', 'last-verified');
+      return res.json({vehicles: cached});
+    }
+    if (!transient(error)) cached = undefined;
+    return res.status(503).json({error: 'El inventario no está disponible en este momento.'});
   }
 }
