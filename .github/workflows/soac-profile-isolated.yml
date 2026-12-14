@@ -19,4 +19,4 @@ jobs:
       - name: Verify Node runtime
         run: node --version && node -e "if (+process.versions.node.split('.')[0] < 20) process.exit(1)"
       - name: Run synthetic profile tests (no secrets or service credentials)
-        run: node --test tests/public-profile.test.js
+        run: node --test tests/public-profile.test.js tests/m02-session-isolated.test.js
