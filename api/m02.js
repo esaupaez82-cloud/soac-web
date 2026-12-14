@@ -4,6 +4,8 @@ import {handleJson, failure} from '../lib/m02-session.js';
 import {prepareDraft} from '../lib/m02-drafts.js';
 import {writeFicha} from '../lib/m02-writes.js';
 import {readReconciliation} from '../lib/m02-reconciliation.js';
+import {syncOperatorEdit,syncOperatorCreate} from '../lib/m02-operator-sync.js';
+import {operatorSource} from '../lib/m02-operator-source.js';
 
 export default function m02(req, res) {
   return handleJson(res, async () => {
@@ -17,6 +19,10 @@ export default function m02(req, res) {
       if (!req.is('application/json')) throw failure(415, 'Formato inválido.');
       const action = params.get('action') || 'edit';
       if (action === 'draft') return prepareDraft(database, req.body);
+      if(process.env.SOAC_M02_OPERATOR_SYNC_ENABLED==='true') {
+        if(action==='edit') return syncOperatorEdit(database,user.uid,req.body,await operatorSource());
+        if(action==='create') return syncOperatorCreate(database,user.uid,req.body,await operatorSource());
+      }
       return writeFicha(database, user.uid, action, req.body);
     }
     if (req.method !== 'GET') throw failure(405, 'Método no permitido.');

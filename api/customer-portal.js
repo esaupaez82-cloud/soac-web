@@ -4,6 +4,8 @@ import {GoogleAuth} from 'google-auth-library';
 import {database} from '../lib/m02-providers.js';
 import {failure,handleJson} from '../lib/m02-session.js';
 import {reactivateCustomer} from '../lib/customer-reactivation.js';
+import {approvedProfileConfig,publicOrigin,registerVerifiedProfile} from '../lib/public-profile.js';
+import {headers as profileHeaders} from '../lib/web-intake.js';
 const cookieName='__Host-clasa_customer',ttl=3600000;
 const workbook='1X-qOPULagTNcsT0rdA8Lp6Whm0qfcnvZ6sfmIv-zwLI';
 const normalized=v=>String(v??'').trim().toLowerCase();
@@ -84,10 +86,53 @@ async function verifiedClaims(req,env){
  if(claims.email_verified!==true||claims.firebase?.sign_in_provider!=='google.com'||!validEmail(normalized(claims.email)))throw failure(403,'Cuenta no verificada.');
  limit(claims.uid||claims.sub);return claims;
 }
+async function profileSource(env){
+ const client=await new GoogleAuth({credentials:JSON.parse(env.SOAC_M02_IMPORT_GOOGLE_JSON),scopes:['https://www.googleapis.com/auth/spreadsheets']}).getClient();
+ const root='https://sheets.googleapis.com/v4/spreadsheets/'+workbook+'/values/'+encodeURIComponent("'CENTRO_DIGITAL_SOAC'!A6:AA");
+ return {async read(){
+  const {data}=await client.request({url:root,params:{valueRenderOption:'FORMATTED_VALUE'},timeout:10000});
+  const [headers,...rows]=data?.values??[];
+  if(JSON.stringify(headers)!==JSON.stringify(profileHeaders))throw failure(503,'Fuente oficial no verificada.');
+  return {headers,rows:rows.filter(r=>r.some(v=>String(v??'').trim()))};
+ },async append(row){
+  const {data}=await client.request({url:root+':append',method:'POST',params:{valueInputOption:'RAW',insertDataOption:'INSERT_ROWS'},data:{majorDimension:'ROWS',values:[row]},timeout:10000});
+  if(data?.spreadsheetId!==workbook||data?.updates?.updatedRows!==1)throw failure(503,'Registro pendiente de verificar.');
+ }};
+}
+const profileBudget={n:0,until:0};
+function checkProfileBudget(now=Date.now()){
+ if(profileBudget.until<=now){profileBudget.n=0;profileBudget.until=now+60000;}
+ if(++profileBudget.n>30)throw failure(429,'Intenta nuevamente en un minuto.');
+}
+async function publicProfile(req,res,env,action){
+ const origin=req.headers.origin;
+ if(origin!==publicOrigin)throw failure(403,'Origen no autorizado.');
+ res.setHeader('Access-Control-Allow-Origin',publicOrigin);
+ res.setHeader('Vary','Origin');
+ res.setHeader('Access-Control-Allow-Methods','GET, POST, OPTIONS');
+ res.setHeader('Access-Control-Allow-Headers','Content-Type');
+ const config=approvedProfileConfig(env);
+ if(req.method==='OPTIONS'){res.statusCode=200;return {ok:true};}
+ if(action==='profile-config'&&req.method==='GET'){
+  if(!config)return {enabled:false};
+  const c=JSON.parse(env.SOAC_FIREBASE_WEB_CONFIG_JSON);
+  return {enabled:true,privacy:config,firebase:Object.fromEntries(['apiKey','authDomain','projectId','appId','messagingSenderId'].filter(k=>typeof c[k]==='string').map(k=>[k,c[k]]))};
+ }
+ if(!config)throw failure(503,'Registro de perfil pendiente de habilitar.');
+ if(action!=='register-profile'||req.method!=='POST'||!req.is('application/json'))throw failure(405,'Método no permitido.');
+ checkProfileBudget();
+ const token=req.body?.idToken;
+ if(typeof token!=='string'||!token||token.length>10000)throw failure(401,'Confirma tu correo con Google.');
+ let claims;try{claims=await auth(env).verifyIdToken(token,true)}catch{throw failure(401,'Confirma tu correo con Google.');}
+ limit(claims.uid||claims.sub);
+ return registerVerifiedProfile(database,await profileSource(env),claims,req.body,config);
+}
+
 export default function customerPortal(req,res){
  return handleJson(res,async()=>{
   const env=process.env;requireSetup(env);
   const action=new URL(req.url,'http://localhost').searchParams.get('action');
+  if(action==='profile-config'||action==='register-profile')return publicProfile(req,res,env,action);
   if(req.method==='GET'&&action==='config'){
    const c=JSON.parse(env.SOAC_FIREBASE_WEB_CONFIG_JSON);
    return {firebase:Object.fromEntries(['apiKey','authDomain','projectId','appId','messagingSenderId'].filter(k=>typeof c[k]==='string').map(k=>[k,c[k]]))};
