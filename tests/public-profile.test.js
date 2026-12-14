@@ -74,3 +74,13 @@ test('rejects identical identity with divergent official and mirror fields',()=>
  mirror[5]='FOLLOW-UP UPDATED IN MIRROR';
  assert.equal(decideWebIntake(wanted,[official],[mirror]).mode,'review');
 });
+
+test('same request folio with divergent mirror cannot be reported as linked',async()=>{
+ const f=fixture();const mirror=[...wanted];mirror[5]='FOLLOW-UP CHANGED';
+ assert.equal(existingProfile(wanted,[wanted],[mirror]).mode,'review');
+ const source={read:async()=>({headers,rows:[wanted]})};
+ const pool={query:async()=>({rows:[{values_json:mirror}]})};
+ let writes=0;
+ const result=await registerVerifiedProfile(pool,source,claims,input,config,now,async()=>{writes++;throw Error('Unexpected write')});
+ assert.equal(result.ok,false);assert.equal(writes,0);
+});
