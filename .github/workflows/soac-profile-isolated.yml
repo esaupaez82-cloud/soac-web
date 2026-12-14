@@ -47,4 +47,4 @@ jobs:
       - name: Execute concurrent writes and rollback against disposable PostgreSQL
         env:
           SOAC_QA_DATABASE_URL: postgres://qa:qa-local-only@127.0.0.1:5432/soac_qa
-        run: node --test tests/m02-postgres-concurrency.test.js
+        run: node --test tests/m02-postgres-concurrency.test.js tests/m02-reconciliation.test.js
