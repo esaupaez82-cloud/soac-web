@@ -68,6 +68,24 @@ test('real PostgreSQL: simultaneous same-request writes, durable readback and au
   await assert.rejects(syncOperatorEdit(pool,'qa-only',{folio:expected[10],changes:[{column:5,previous:'QA recovery next action',value:'must not overwrite'}]},source),{status:409});
   assert.equal(editWrites,2);
   console.log('QA operator: actual SQL edit, lost acknowledgement recovery without second source write, protected field rejected, divergent source blocked, four audit events.');
+  const {syncOperatorCreate}=await import('../lib/m02-operator-sync.js');
+  await pool.query("ALTER TABLE soac_m02.fichas ADD COLUMN phone text GENERATED ALWAYS AS (values_json->>1) STORED UNIQUE");
+  const manual={requestId:'01234567-1234-4567-8abc-000000000004',name:'QA manual unique',phone:'5500000097',email:'manual@example.invalid',operation:'COMPRA CONTADO',vehicle:'QA manual',owner:'QA',nextAction:'QA verify'};
+  const initialAppends=appends;
+  const simultaneous=await Promise.all(Array.from({length:8},()=>syncOperatorCreate(pool,'qa-only',manual,source)));
+  assert.equal(simultaneous.filter(r=>r.created).length,1);
+  assert.ok(simultaneous.every(r=>r.verifiedSources));assert.equal(appends,initialAppends+1);
+  const secondManual={...manual,requestId:'01234567-1234-4567-8abc-000000000005',name:'QA another manual',phone:'5500000096',email:'manual2@example.invalid'};
+  failNext=true;await assert.rejects(syncOperatorCreate(pool,'qa-only',secondManual,source));
+  assert.equal((await pool.query('SELECT * FROM soac_m02.fichas')).rowCount,3);
+  assert.ok((await syncOperatorCreate(pool,'qa-only',secondManual,source)).verifiedSources);
+  assert.equal(appends,initialAppends+2);
+  await assert.rejects(syncOperatorCreate(pool,'qa-only',{...manual,requestId:'01234567-1234-4567-8abc-000000000006'},source),{status:409});
+  await assert.rejects(syncOperatorCreate(pool,'qa-only',{...manual,requestId:undefined},source),{status:400});
+  assert.equal((await pool.query('SELECT * FROM soac_m02.fichas')).rowCount,4);
+  assert.equal((await pool.query('SELECT * FROM soac_m02.audit_events')).rowCount,6);
+  console.log('QA operator create: eight concurrent requests produce one record and append; partial acknowledgement recovered, conflicting identity and missing request ID rejected.');
+
 
  }finally{await pool.end()}
 });
