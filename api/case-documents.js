@@ -27,7 +27,7 @@ function fields(input){
   return [type,status,fileId];
 }
 
-async function record(db,folio,uid,input){
+export async function record(db,folio,uid,input){
   const [type,status,fileId]=fields(input);
   const key=input.requestId;
   if(typeof key!=='string'||!/^([a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12})$/i.test(key)){
