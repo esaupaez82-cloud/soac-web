@@ -84,3 +84,21 @@ test('same request folio with divergent mirror cannot be reported as linked',asy
  const result=await registerVerifiedProfile(pool,source,claims,input,config,now,async()=>{writes++;throw Error('Unexpected write')});
  assert.equal(result.ok,false);assert.equal(writes,0);
 });
+
+test('perfil existente de otro folio requiere conciliación si cambia una restricción',()=>{
+ const existing=wanted.with(10,'QA-EXISTING');
+ assert.equal(existingProfile(wanted,[existing],[existing.with(9,'NO CONTACTAR')]).mode,'review');
+});
+
+test('una identidad duplicada en Sheets después de COMMIT impide confirmar y reintentar el alta',async()=>{
+ const f=fixture(),read=f.source.read;
+ let reads=0;
+ f.source.read=async()=>{
+  const result=await read();
+  if(++reads>=4)result.rows.push(wanted.with(10,'QA-EXTERNAL'));
+  return result;
+ };
+ assert.equal((await run(f)).ok,false);
+ assert.equal((await run(f)).ok,false);
+ assert.deepEqual(f.state(),{official:1,stored:1,appends:1,audits:1});
+});

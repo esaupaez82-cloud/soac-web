@@ -1,5 +1,5 @@
 import {readFile} from 'node:fs/promises';
-import {test} from 'node:test';
+import {before,test} from 'node:test';
 import assert from 'node:assert/strict';
 import pg from 'pg';
 import {headers,registerWebIntake,prepareWebIntake} from '../lib/web-intake.js';
@@ -11,6 +11,14 @@ if(url){
  assert.equal(parsed.pathname,'/soac_qa');
  assert.equal(process.env.CI,'true');
 }
+before(async()=>{
+ if(!url)return;
+ const pool=new pg.Pool({connectionString:url});
+ try{
+  await pool.query(await readFile(new URL('../db/001_m02_private.sql',import.meta.url),'utf8'));
+  await pool.query("INSERT INTO soac_m02.source_headers VALUES('main',$1::jsonb)",[JSON.stringify(headers)]);
+ }finally{await pool.end()}
+});
 const t=1796853000000;
 const input={requestId:'01234567-1234-4567-8abc-000000000001',operation:'financiamiento',consent:true,consentVersion:'QA-ONLY',contact:{name:'QA synthetic fixture',phone:'5500000099',email:'qa@example.invalid'},vehicle:'QA fixture vehicle',preference:'correo'};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -19,8 +27,6 @@ test('real PostgreSQL: simultaneous same-request writes, durable readback and au
  let official=[],appends=0,failNext=false;
  const source={read:async()=>({headers,rows:official.map(r=>[...r])}),append:async row=>{await sleep(35);appends++;official.push([...row]);if(failNext){failNext=false;throw Error('synthetic lost acknowledgement')}}};
  try{
-  await pool.query(await readFile(new URL('../db/001_m02_private.sql',import.meta.url),'utf8'));
-  await pool.query("INSERT INTO soac_m02.source_headers VALUES('main',$1::jsonb)",[JSON.stringify(headers)]);
   const results=await Promise.all(Array.from({length:8},()=>registerWebIntake(pool,'qa-only',input,source,t)));
   assert.ok(results.every(r=>r.ok));assert.equal(appends,1);
   const expected=prepareWebIntake(input,t);
@@ -119,3 +125,113 @@ test('real PostgreSQL: simultaneous same-request writes, durable readback and au
 
  }finally{await pool.end()}
 });
+
+test('Mi espacio: concurrencia, recuperación y aislamiento por identidad',{skip:!url},async t=>{
+ const {reactivateCustomer}=await import('../lib/customer-reactivation.js');
+ const {resolveCustomer}=await import('../api/customer-portal.js');
+ const {syncOperatorEdit}=await import('../lib/m02-operator-sync.js');
+ const pool=new pg.Pool({connectionString:url,max:1,connectionTimeoutMillis:1500});
+ const claims={email:'qa.portal@gmail.com',email_verified:true,firebase:{sign_in_provider:'google.com'}};
+ const initial=Array(27).fill('').with(0,'Prueba Portal').with(1,'5500000020').with(3,'COMPRA CONTADO')
+   .with(5,'Acción original').with(10,'M02-QA-PORTAL').with(18,claims.email);
+ const request='12345678-0000-4444-8888-000000000001';
+ let rows=[initial],writes=0,lose=true;
+ const source={
+  read:async()=>({headers,rows:structuredClone(rows)}),
+  async update(folio,before,after,columns){
+   assert.equal(folio,initial[10]);assert.deepEqual(columns,[5]);assert.deepEqual(before,rows[0]);
+   rows[0]=after;writes++;
+   if(lose){lose=false;throw Error('lost acknowledgement')}
+  }
+ };
+ const react=(id=request,identity=claims)=>reactivateCustomer(pool,source,'qa-portal',identity,id,resolveCustomer);
+ const count=async()=> (await pool.query("SELECT id FROM soac_m02.audit_events WHERE actor_uid='qa-portal'")).rowCount;
+ const insert=row=>pool.query('INSERT INTO soac_m02.fichas(values_json) VALUES($1)',[JSON.stringify(row)]);
+ try{
+  await insert(initial);
+  await t.test('la confirmación perdida revierte el espejo sin perder la solicitud',async()=>{
+   await assert.rejects(react(),{status:503});
+   assert.equal(await count(),0);assert.equal(writes,1);
+  });
+  await t.test('ocho reintentos con una sola conexión conservan una escritura y una auditoría',async()=>{
+   const results=await Promise.all(Array.from({length:8},()=>react()));
+   assert.ok(results.every(r=>r.ok&&r.requestId===request));
+   assert.equal(writes,1);assert.equal(await count(),1);
+   const current=await pool.query('SELECT values_json FROM soac_m02.fichas WHERE folio=$1',[initial[10]]);
+   assert.deepEqual(current.rows[0].values_json,rows[0]);
+   assert.ok(rows[0][5].startsWith(initial[5]+'\n'));
+  });
+  await t.test('segunda solicitud, correo ajeno y colisión al releer quedan sin confirmar',async()=>{
+   assert.equal((await react(request.slice(0,-1)+'2')).pending,true);
+   assert.equal((await react(request,{...claims,email:'another@gmail.com'})).ok,false);
+   let reads=0;
+   const late={...source,read:async()=>({headers,rows:++reads===1?rows:[...rows,initial.with(10,'M02-QA-DUP')]})};
+   assert.equal((await reactivateCustomer(pool,late,'qa-portal',claims,request,resolveCustomer)).ok,false);
+   assert.equal(writes,1);assert.equal(await count(),1);
+  });
+  await t.test('completar correo ya ocupado en una sola fuente revierte la edición',async()=>{
+   const empty=initial.with(0,'Otra persona').with(1,'5500000021').with(10,'M02-QA-EMPTY').with(18,'');
+   await insert(empty);rows.push(empty);
+   for(const value of [claims.email,'qa.only.sheet@gmail.com']){
+    if(value===claims.email)rows.shift();
+    else rows.push(initial.with(18,value).with(10,'M02-QA-ONLY'));
+    const edit={folio:empty[10],changes:[{column:18,previous:'',value}]};
+    await assert.rejects(syncOperatorEdit(pool,'qa-portal',edit,source),{status:409});
+   }
+   const result=await pool.query('SELECT values_json FROM soac_m02.fichas WHERE folio=$1',[empty[10]]);
+   assert.deepEqual(result.rows[0].values_json,empty);
+   assert.equal(await count(),1);assert.equal(writes,1);
+  });
+ }finally{await pool.end()}
+});
+
+for(const first of ['web','operator']){
+ test('dos conexiones independientes, misma identidad, primero '+first,{skip:!url,timeout:15000},async()=>{
+  const {syncOperatorCreate}=await import('../lib/m02-operator-sync.js');
+  const pools=Array.from({length:3},()=>new pg.Pool({connectionString:url,max:1,statement_timeout:6000}));
+  const [web,operator,observer]=pools;
+  const suffix=first==='web'?'7':'8';
+  const contact={name:'QA concurrente '+suffix,email:'qa'+suffix+'@example.invalid',phone:'550000003'+suffix};
+  const requestId='01234567-1234-4567-8abc-00000000000'+suffix;
+  const manual={...contact,requestId,operation:'COMPRA CONTADO',owner:'QA',nextAction:'Revisar'};
+  let release;
+  const barrier=new Promise(resolve=>{release=resolve});
+  const rows=[];
+  const source={
+   async read(){return {headers,rows:structuredClone(rows)}},
+   async append(row){await barrier;rows.push([...row])}
+  };
+  const tasks={
+   web:()=>registerWebIntake(web,'qa-web',{...input,contact,requestId},source,t),
+   operator:()=>syncOperatorCreate(operator,'qa-operator',manual,source)
+  };
+  async function hasLock(granted){
+   for(let i=0;i<100;i++){
+    const {rowCount}=await observer.query("SELECT 1 FROM pg_locks WHERE relation='soac_m02.fichas'::regclass AND mode='ShareRowExclusiveLock' AND granted=$1",[granted]);
+    if(rowCount)return true;
+    await sleep(15);
+   }
+   return false;
+  }
+  const running=[];
+  try{
+   const other=first==='web'?'operator':'web';
+   running.push(tasks[first]().catch(error=>({error})));
+   assert.ok(await hasLock(true));
+   running.push(tasks[other]().catch(error=>({error})));
+   assert.ok(await hasLock(false),'second writer must wait for the first transaction');
+   release();
+   const [winner,loser]=await Promise.all(running);
+   assert.equal(winner.ok,true);
+   if(other==='web')assert.equal(loser.ok,false);
+   else assert.equal(loser.error?.status,409);
+   assert.equal(rows.length,1);
+   const result=await observer.query('SELECT values_json FROM soac_m02.fichas JOIN soac_m02.audit_events ON ficha_id=fichas.id WHERE phone=$1',[contact.phone]);
+   assert.deepEqual(result.rows,[{values_json:rows[0]}]);
+  }finally{
+   release();
+   await Promise.allSettled(running);
+   await Promise.all(pools.map(pool=>pool.end()));
+  }
+ });
+}

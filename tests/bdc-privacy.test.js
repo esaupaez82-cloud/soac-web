@@ -53,3 +53,39 @@ test('Calendar exige reserva válida y coincidencia única sin restricciones',as
  assert.equal(link([row],{end:event.start}),null);
  assert.equal(link([row],{attendees:[{email:row[18],responseStatus:'declined'}]}),null);
 });
+
+test('Mi espacio exige origen HTTPS explícito, confirmación y cookie propia',async()=>{
+ const {default:portal}=await import('../api/customer-portal.js');
+ const {workbook}=await import('../lib/web-intake.js');
+ const original={...process.env};
+ const origin='https://qa.invalid';
+ async function invoke(action,from,confirm=true){
+  const headers={};
+  const res={statusCode:200,setHeader:(k,v)=>{headers[k]=v},end:body=>{res.body=JSON.parse(body)}};
+  await portal({method:'POST',url:'/api/customer-portal?action='+action,
+   headers:{origin:from,cookie:'__Host-soac_session=synthetic'},is:()=>true,
+   body:{requestId:'01234567-1234-4567-8abc-000000000001',confirm}},res);
+  assert.equal(headers['Cache-Control'],'private, no-store');
+  return {status:res.statusCode,headers};
+ }
+ try{
+  Object.assign(process.env,{SOAC_CUSTOMER_PORTAL_ENABLED:'true',SOAC_M02_IMPORT_WORKBOOK_ID:workbook,
+   SOAC_FIREBASE_ADMIN_JSON:'fixture',SOAC_M02_IMPORT_GOOGLE_JSON:'fixture',SOAC_CUSTOMER_REACTIVATION_ENABLED:'true'});
+  delete process.env.SOAC_M02_ORIGIN;
+  assert.equal((await invoke('logout',undefined)).status,403);
+  for(const invalid of ['null','http://qa.invalid',origin+'/path']){
+   process.env.SOAC_M02_ORIGIN=invalid;
+   assert.equal((await invoke('logout',invalid)).status,403);
+  }
+  process.env.SOAC_M02_ORIGIN=origin;
+  assert.equal((await invoke('reactivate','https://other.invalid')).status,403);
+  assert.equal((await invoke('reactivate',origin,false)).status,400);
+  assert.equal((await invoke('reactivate',origin)).status,401);
+  const logout=await invoke('logout',origin);
+  assert.equal(logout.status,200);
+  assert.match(logout.headers['Set-Cookie'],/^__Host-clasa_customer=; Path=\/; Secure; HttpOnly; SameSite=Strict; Max-Age=0$/);
+ }finally{
+  for(const k of Object.keys(process.env))if(!(k in original))delete process.env[k];
+  Object.assign(process.env,original);
+ }
+});
