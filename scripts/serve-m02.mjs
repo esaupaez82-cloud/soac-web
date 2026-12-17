@@ -7,7 +7,7 @@ import m02 from '../api/m02.js';
 import calendarLive,{readLiveCalendar} from '../api/calendar-live.js';
 import caseTracking, {probeTracking} from '../api/case-tracking.js';
 import directionOverview, {readDirection} from '../api/direction-overview.js';
-import operationsReport, {readOperationsReport,summarizeOperations} from '../api/operations-report.js';
+import operationsReport, {readOperationsReport} from '../api/operations-report.js';
 import unitPreparation, {probePreparationUpdate} from '../api/unit-preparation.js';
 import casePayments, {probePaymentReceipt} from '../api/case-payments.js';
 import financingCase, {probeFinancingFollowup} from '../api/financing-case.js';
@@ -16,7 +16,6 @@ import purchaseEstimates, {probePurchaseStorage} from '../api/purchase-estimates
 import financingQuotes, {probeQuoteStorage} from '../api/financing-quotes.js';
 import catalogInventory from '../api/catalog-inventory.js';
 import inventoryAdmin, {inventoryWriteAvailable,probeInventoryRegistration} from '../api/inventory-admin.js';
-import {generateDraft} from '../lib/m02-drafts.js';
 import {database} from '../lib/m02-providers.js';
 import {readReconciliation} from '../lib/m02-reconciliation.js';
 import {recoverVerified,previewUnidentified,syncApprovedRouting} from '../lib/m02-recovery-once.js';
@@ -180,19 +179,10 @@ async function checkTestFicha() {
 }
 if (process.env.RENDER === 'true') void checkTestFicha();
 
-async function checkDraftReadiness() {
-  if (!process.env.OPENAI_API_KEY) {
-    console.log('M02 draft readiness: key missing');
-    return;
-  }
-  try {
-    await generateDraft('Cita');
-    console.log('M02 draft readiness: generation verified');
-  } catch {
-    console.log('M02 draft readiness: generation unavailable');
-  }
+// Startup checks must not invoke billable AI. Configuration is not functional certification.
+if (process.env.RENDER === 'true') {
+  console.log('M02 draft readiness: '+(process.env.OPENAI_API_KEY?'key configured; generation not tested':'key missing'));
 }
-if (process.env.RENDER === 'true') void checkDraftReadiness();
 
 if (process.env.RENDER === 'true') {
   void probeQuoteStorage().then(result=>console.log('M05 storage: '+result))
@@ -223,10 +213,8 @@ if (process.env.RENDER === 'true') {
   }).catch(()=>console.log('M01 direction: verification failed'));
 }
 
-if (process.env.RENDER === 'true' && process.env.OPENAI_API_KEY) {
-  const report={start:'2026-11-01',end:'2026-11-02',metrics:{new_cases:2,purchase_estimates:1,financing_quotes:3,document_events:0}};
-  void summarizeOperations(report).then(()=>console.log('M10 AI: generation verified'))
-    .catch(()=>console.log('M10 AI: verification failed'));
+if (process.env.RENDER === 'true') {
+  console.log('M10 AI readiness: '+(process.env.OPENAI_API_KEY?'key configured; generation not tested':'key missing'));
 }
 
 if (process.env.RENDER === 'true') {
