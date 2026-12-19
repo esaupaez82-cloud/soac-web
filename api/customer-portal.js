@@ -101,13 +101,19 @@ export default function customerPortal(req,res){
     const claims=await verifiedClaims(req,env);
     return reactivateCustomer(database,await writableSource(env),'customer:'+String(claims.uid||claims.sub),claims,req.body.requestId,resolveCustomer);
    }
-   if(action!=='login'||!req.is('application/json'))throw failure(400,'Solicitud inválida.');
+   if(!['login','login-qa'].includes(action)||!req.is('application/json'))throw failure(400,'Solicitud inválida.');
    const token=req.body?.idToken;
    if(typeof token!=='string'||token.length>10000)throw failure(401,'Acceso no verificado.');
    let claims;try{claims=await auth(env).verifyIdToken(token,true)}catch{throw failure(401,'Acceso no verificado.');}
    const age=Date.now()/1000-claims.auth_time;
    if(!Number.isFinite(age)||age< -30||age>300||claims.email_verified!==true||claims.firebase?.sign_in_provider!=='google.com')throw failure(401,'Vuelve a iniciar sesión con Google.');
    limit(claims.uid||claims.sub);
+   if(action==='login-qa'){
+    const allowed=normalized(env.SOAC_CUSTOMER_QA_EMAIL);
+    if(!validEmail(allowed)||normalized(claims.email)!==allowed)throw failure(403,'Cuenta no autorizada para esta prueba.');
+    // No customer lookup, session cookie, database mutation or reactivation in QA.
+    return {state:'linked',operation:'Compra de contado · EJEMPLO',qa:true};
+   }
    const result=await lookupCustomer(claims);
    if(result.state!=='linked'){res.setHeader('Set-Cookie',cookie('',0));return result;}
    res.setHeader('Set-Cookie',cookie(await auth(env).createSessionCookie(token,{expiresIn:ttl}),ttl/1000));
